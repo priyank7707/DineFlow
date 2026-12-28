@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  ConciergeBell,
   MapPin,
   Phone,
   Mail,
@@ -43,11 +42,14 @@ function Footer() {
 
         <div className="mb-8 sm:mb-10">
           <Link to="/" className="flex w-fit items-center gap-3">
-            <div className="rounded-xl bg-[#0B8787] p-2.5 text-white">
-              <ConciergeBell size={24} />
+            <div className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-linear-to-br from-[#29C7BD] to-[#087575] shadow-lg shadow-[#0B8787]/20">
+              <div className="absolute inset-1.25 rounded-full border border-white/40" />
+              <div className="absolute inset-2.25 rounded-full border border-white/20" />
+              <span className="relative text-2xl font-black text-white">D</span>
+              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-white shadow-sm" />
             </div>
 
-            <span className="text-xl font-bold text-white sm:text-2xl">
+            <span className="text-xl font-extrabold tracking-wide text-white sm:text-2xl">
               Dine<span className="text-[#29C7BD]">Flow</span>
             </span>
           </Link>
@@ -90,12 +92,12 @@ function Footer() {
             </h3>
 
             <div className="flex flex-col gap-4 text-sm text-gray-400">
-              <p className="flex items-start gap-2 break-words">
+              <p className="flex items-start gap-2 wrap-break-word">
                 <MapPin size={17} className="mt-0.5 shrink-0 text-[#29C7BD]" />
                 <span>{settings.address}</span>
               </p>
 
-              <p className="flex items-start gap-2 break-words">
+              <p className="flex items-start gap-2 wrap-break-word">
                 <Phone size={17} className="mt-0.5 shrink-0 text-[#29C7BD]" />
                 <span>{settings.phone}</span>
               </p>
