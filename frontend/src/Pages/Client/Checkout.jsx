@@ -8,18 +8,22 @@ import {
   MapPin,
   CreditCard,
   ShoppingBag,
+  ArrowRight,
 } from "lucide-react";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  generateId,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function Checkout() {
   const navigate = useNavigate();
 
-  const customer = JSON.parse(
-    localStorage.getItem("customerAuth") || "{}"
-  );
-
-  const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+  const customer = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {});
+  const cart = readStorage(STORAGE_KEYS.CART, []);
 
   const [formData, setFormData] = useState({
     name: customer.name || "",
@@ -96,7 +100,7 @@ function Checkout() {
     }
 
     const order = {
-      id: Date.now(),
+      id: generateId(),
       customerId: customer.id || customer.email,
       customer: {
         name: formData.name.trim(),
@@ -109,25 +113,17 @@ function Checkout() {
       deliveryFee,
       total,
       paymentMethod,
+      paymentStatus: "Pending",
       status: "Pending",
       orderDate: new Date().toISOString(),
     };
 
-    const orders = JSON.parse(
-      localStorage.getItem("orders") || "[]"
-    );
+    const orders = readStorage(STORAGE_KEYS.ORDERS, []);
 
-    localStorage.setItem(
-      "orders",
-      JSON.stringify([...orders, order])
-    );
+    writeStorage(STORAGE_KEYS.ORDERS, [...orders, order]);
+    writeStorage(STORAGE_KEYS.LATEST_ORDER, order);
 
-    localStorage.setItem(
-      "latestOrder",
-      JSON.stringify(order)
-    );
-
-    localStorage.removeItem("cart");
+    localStorage.removeItem(STORAGE_KEYS.CART);
 
     window.dispatchEvent(new Event("ordersUpdated"));
     window.dispatchEvent(new Event("cartUpdated"));
@@ -151,7 +147,30 @@ function Checkout() {
           Complete your order details.
         </p>
 
-        {cart.length === 0 ? (
+        {!customer.email ? (
+          <div className="mt-8 rounded-2xl border border-white/10 bg-[#1B2528] px-6 py-14 text-center">
+            <UserRound
+              size={48}
+              className="mx-auto mb-4 text-[#29C7BD]"
+            />
+
+            <h2 className="text-xl font-semibold">
+              Please Login First
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-md text-sm text-gray-400">
+              Login to your account to complete your order checkout.
+            </p>
+
+            <Link
+              to="/login"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0B8787] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#29C7BD] hover:text-[#101719]"
+            >
+              Login Now
+              <ArrowRight size={17} />
+            </Link>
+          </div>
+        ) : cart.length === 0 ? (
           <div className="mt-8 rounded-2xl bg-[#1B2528] p-8 text-center">
             <ShoppingBag
               size={48}

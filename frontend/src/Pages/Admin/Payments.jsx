@@ -8,6 +8,7 @@ import {
   XCircle,
   Wallet,
 } from "lucide-react";
+import { STORAGE_KEYS, readStorage, writeStorage } from "../../utils/restaurantData";
 
 function Payments() {
   const [search, setSearch] = useState("");
@@ -16,21 +17,19 @@ function Payments() {
 
   useEffect(() => {
     const loadOrders = () => {
-      const savedOrders = JSON.parse(
-        localStorage.getItem("orders") || "[]"
-      );
-
-      setOrders(savedOrders);
+      setOrders(readStorage(STORAGE_KEYS.ORDERS, []));
     };
 
     loadOrders();
 
     window.addEventListener("focus", loadOrders);
     window.addEventListener("storage", loadOrders);
+    window.addEventListener("ordersUpdated", loadOrders);
 
     return () => {
       window.removeEventListener("focus", loadOrders);
       window.removeEventListener("storage", loadOrders);
+      window.removeEventListener("ordersUpdated", loadOrders);
     };
   }, []);
 
@@ -45,8 +44,9 @@ function Payments() {
         : order
     );
 
-    localStorage.setItem("orders", JSON.stringify(updatedOrders));
-    setOrders(updatedOrders);
+    if (writeStorage(STORAGE_KEYS.ORDERS, updatedOrders, "ordersUpdated")) {
+      setOrders(updatedOrders);
+    }
   };
 
   const getOrderId = (id) => {

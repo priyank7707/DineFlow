@@ -7,6 +7,12 @@ import {
   XCircle,
   Users,
 } from "lucide-react";
+import {
+  STORAGE_KEYS,
+  formatBookingId,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 const statusStyles = {
   Confirmed: "bg-emerald-500/10 text-emerald-400",
@@ -16,18 +22,14 @@ const statusStyles = {
 };
 
 function Bookings() {
-  const [bookings, setBookings] = useState([]);
+  const [bookings, setBookings] = useState(() =>
+    readStorage(STORAGE_KEYS.BOOKINGS, [])
+  );
 
   useEffect(() => {
     const loadBookings = () => {
-      const savedBookings = JSON.parse(
-        localStorage.getItem("bookings") || "[]"
-      );
-
-      setBookings(savedBookings);
+      setBookings(readStorage(STORAGE_KEYS.BOOKINGS, []));
     };
-
-    loadBookings();
 
     window.addEventListener("focus", loadBookings);
     window.addEventListener("storage", loadBookings);
@@ -49,9 +51,7 @@ function Bookings() {
       if (!confirmCancel) return;
     }
 
-    const allBookings = JSON.parse(
-      localStorage.getItem("bookings") || "[]"
-    );
+    const allBookings = readStorage(STORAGE_KEYS.BOOKINGS, []);
 
     const updatedBookings = allBookings.map((booking) =>
       String(booking.id) === String(id)
@@ -59,14 +59,8 @@ function Bookings() {
         : booking
     );
 
-    localStorage.setItem(
-      "bookings",
-      JSON.stringify(updatedBookings)
-    );
-
+    writeStorage(STORAGE_KEYS.BOOKINGS, updatedBookings, "bookingsUpdated");
     setBookings(updatedBookings);
-
-    window.dispatchEvent(new Event("bookingsUpdated"));
   };
 
   const totalBookings = bookings.length;
@@ -133,7 +127,7 @@ function Bookings() {
                 </p>
 
                 <h3 className="mt-2 text-2xl font-bold text-white">
-                  {String(item.value).padStart(2, "0")}
+                  {item.value}
                 </h3>
               </div>
 
@@ -189,15 +183,22 @@ function Bookings() {
                       className="border-t border-white/5 transition hover:bg-[#253336]/50"
                     >
                       <td className="px-6 py-4 text-sm font-medium text-[#29C7BD]">
-                        {String(booking.id).startsWith("#")
-                          ? booking.id
-                          : `#BK${booking.id}`}
+                        {formatBookingId(booking.id)}
                       </td>
 
                       <td className="px-6 py-4 text-sm font-medium text-white">
-                        {booking.name ||
-                          booking.customer?.name ||
-                          "—"}
+                        <div>
+                          <p>
+                            {booking.name ||
+                              booking.customer?.name ||
+                              "—"}
+                          </p>
+                          {(booking.phone || booking.email) && (
+                            <p className="mt-1 text-xs font-normal text-gray-400">
+                              {booking.phone || booking.email}
+                            </p>
+                          )}
+                        </div>
                       </td>
 
                       <td className="px-6 py-4">
@@ -213,7 +214,8 @@ function Bookings() {
                       <td className="px-6 py-4 text-sm text-gray-300">
                         <span className="flex items-center gap-2">
                           <Users size={16} />
-                          {booking.guests || 0} Guests
+                          {booking.guests || 0}{" "}
+                          {Number(booking.guests) === 1 ? "Guest" : "Guests"}
                         </span>
                       </td>
 

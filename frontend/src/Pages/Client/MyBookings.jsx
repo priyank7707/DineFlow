@@ -11,21 +11,25 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  formatBookingId,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function MyBookings() {
   const navigate = useNavigate();
 
   const [customer, setCustomer] = useState(() =>
-    JSON.parse(localStorage.getItem("customerAuth") || "{}")
+    readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {})
   );
 
   const [bookings, setBookings] = useState([]);
 
   useEffect(() => {
     const loadBookings = () => {
-      const loggedInCustomer = JSON.parse(
-        localStorage.getItem("customerAuth") || "{}"
-      );
+      const loggedInCustomer = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {});
 
       setCustomer(loggedInCustomer);
 
@@ -34,9 +38,7 @@ function MyBookings() {
         return;
       }
 
-      const allBookings = JSON.parse(
-        localStorage.getItem("bookings") || "[]"
-      );
+      const allBookings = readStorage(STORAGE_KEYS.BOOKINGS, []);
 
       const customerBookings = allBookings.filter(
         (booking) =>
@@ -52,11 +54,13 @@ function MyBookings() {
     window.addEventListener("focus", loadBookings);
     window.addEventListener("storage", loadBookings);
     window.addEventListener("bookingsUpdated", loadBookings);
+    window.addEventListener("customerAuthUpdated", loadBookings);
 
     return () => {
       window.removeEventListener("focus", loadBookings);
       window.removeEventListener("storage", loadBookings);
       window.removeEventListener("bookingsUpdated", loadBookings);
+      window.removeEventListener("customerAuthUpdated", loadBookings);
     };
   }, []);
 
@@ -67,18 +71,14 @@ function MyBookings() {
 
     if (!confirmCancel) return;
 
-    const loggedInCustomer = JSON.parse(
-      localStorage.getItem("customerAuth") || "{}"
-    );
+    const loggedInCustomer = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {});
 
     if (!loggedInCustomer.email) {
       navigate("/login");
       return;
     }
 
-    const allBookings = JSON.parse(
-      localStorage.getItem("bookings") || "[]"
-    );
+    const allBookings = readStorage(STORAGE_KEYS.BOOKINGS, []);
 
     const updatedBookings = allBookings.map((booking) => {
       const sameCustomer =
@@ -99,10 +99,7 @@ function MyBookings() {
       return booking;
     });
 
-    localStorage.setItem(
-      "bookings",
-      JSON.stringify(updatedBookings)
-    );
+    writeStorage(STORAGE_KEYS.BOOKINGS, updatedBookings, "bookingsUpdated");
 
     const customerBookings = updatedBookings.filter(
       (booking) =>
@@ -111,8 +108,6 @@ function MyBookings() {
     );
 
     setBookings(customerBookings);
-
-    window.dispatchEvent(new Event("bookingsUpdated"));
   };
 
   const getStatusStyle = (status) => {
@@ -224,7 +219,7 @@ function MyBookings() {
                       </p>
 
                       <h2 className="mt-1 break-all text-lg font-bold text-[#29C7BD]">
-                        {booking.id}
+                        {formatBookingId(booking.id)}
                       </h2>
                     </div>
 
@@ -284,7 +279,8 @@ function MyBookings() {
                         </p>
 
                         <p className="mt-1 text-sm font-medium">
-                          {booking.guests} Guests
+                          {booking.guests}{" "}
+                          {Number(booking.guests) === 1 ? "Guest" : "Guests"}
                         </p>
                       </div>
                     </div>

@@ -11,6 +11,12 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  generateId,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function Register() {
   const navigate = useNavigate();
@@ -64,9 +70,7 @@ function Register() {
       return;
     }
 
-    const customers = JSON.parse(
-      localStorage.getItem("customers") || "[]"
-    );
+    const customers = readStorage(STORAGE_KEYS.CUSTOMERS, []);
 
     const existingCustomer = customers.find(
       (customer) =>
@@ -79,7 +83,7 @@ function Register() {
     }
 
     const newCustomer = {
-      id: Date.now(),
+      id: generateId(),
       name,
       email,
       phone,
@@ -87,10 +91,7 @@ function Register() {
       password,
     };
 
-    localStorage.setItem(
-      "customers",
-      JSON.stringify([...customers, newCustomer])
-    );
+    writeStorage(STORAGE_KEYS.CUSTOMERS, [...customers, newCustomer]);
 
     alert("Registration successful! Please login.");
     navigate("/login");
@@ -118,7 +119,10 @@ function Register() {
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                htmlFor="register-name"
+                className="mb-2 block text-sm font-medium text-gray-300"
+              >
                 Full Name
               </label>
 
@@ -126,6 +130,7 @@ function Register() {
                 <UserRound size={19} className="text-[#29C7BD]" />
 
                 <input
+                  id="register-name"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
@@ -137,7 +142,10 @@ function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                htmlFor="register-email"
+                className="mb-2 block text-sm font-medium text-gray-300"
+              >
                 Email Address
               </label>
 
@@ -145,6 +153,7 @@ function Register() {
                 <Mail size={19} className="text-[#29C7BD]" />
 
                 <input
+                  id="register-email"
                   type="email"
                   name="email"
                   value={formData.email}
@@ -157,7 +166,10 @@ function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                htmlFor="register-phone"
+                className="mb-2 block text-sm font-medium text-gray-300"
+              >
                 Phone Number
               </label>
 
@@ -165,6 +177,7 @@ function Register() {
                 <Phone size={19} className="text-[#29C7BD]" />
 
                 <input
+                  id="register-phone"
                   type="tel"
                   name="phone"
                   value={formData.phone}
@@ -178,7 +191,10 @@ function Register() {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                htmlFor="register-password"
+                className="mb-2 block text-sm font-medium text-gray-300"
+              >
                 Password
               </label>
 
@@ -186,6 +202,7 @@ function Register() {
                 <Lock size={19} className="text-[#29C7BD]" />
 
                 <input
+                  id="register-password"
                   type={showPassword ? "text" : "password"}
                   name="password"
                   value={formData.password}
@@ -198,6 +215,7 @@ function Register() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="text-gray-400 hover:text-[#29C7BD]"
                 >
                   {showPassword ? (

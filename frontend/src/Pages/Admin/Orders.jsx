@@ -7,6 +7,14 @@ import {
   IndianRupee,
   Eye,
 } from "lucide-react";
+import {
+  STORAGE_KEYS,
+  formatDisplayDate,
+  formatOrderId,
+  isPaidOrServedOrder,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 const statuses = [
   "Pending",
@@ -27,30 +35,27 @@ const statusStyles = {
 };
 
 function Orders() {
-  const [orders, setOrders] = useState([]);
+  const [orders, setOrders] = useState(() =>
+    readStorage(STORAGE_KEYS.ORDERS, [])
+  );
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   useEffect(() => {
     const loadOrders = () => {
-      const savedOrders = JSON.parse(
-        localStorage.getItem("orders") || "[]"
-      );
-
+      const savedOrders = readStorage(STORAGE_KEYS.ORDERS, []);
       setOrders(savedOrders);
 
-      if (selectedOrder) {
-        const updatedSelectedOrder = savedOrders.find(
-          (order) =>
-            String(order.id) === String(selectedOrder.id)
+      setSelectedOrder((prev) => {
+        if (!prev) return null;
+        return (
+          savedOrders.find(
+            (order) => String(order.id) === String(prev.id)
+          ) || null
         );
-
-        setSelectedOrder(updatedSelectedOrder || null);
-      }
+      });
     };
-
-    loadOrders();
 
     window.addEventListener("focus", loadOrders);
     window.addEventListener("storage", loadOrders);
@@ -61,44 +66,42 @@ function Orders() {
       window.removeEventListener("storage", loadOrders);
       window.removeEventListener("ordersUpdated", loadOrders);
     };
-  }, [selectedOrder?.id]);
+  }, []);
 
   const updateStatus = (id, status) => {
+    if (status === "Cancelled") {
+      const confirmed = window.confirm(
+        "Are you sure you want to cancel this order?"
+      );
+      if (!confirmed) return;
+    }
+
     const updatedOrders = orders.map((order) =>
       String(order.id) === String(id)
         ? { ...order, status }
         : order
     );
 
-    localStorage.setItem("orders", JSON.stringify(updatedOrders));
+    writeStorage(STORAGE_KEYS.ORDERS, updatedOrders);
     setOrders(updatedOrders);
 
-    const latestOrder = JSON.parse(
-      localStorage.getItem("latestOrder") || "null"
-    );
+    const latestOrder = readStorage(STORAGE_KEYS.LATEST_ORDER, null);
 
     if (
       latestOrder &&
       String(latestOrder.id) === String(id)
     ) {
-      localStorage.setItem(
-        "latestOrder",
-        JSON.stringify({
-          ...latestOrder,
-          status,
-        })
-      );
+      writeStorage(STORAGE_KEYS.LATEST_ORDER, {
+        ...latestOrder,
+        status,
+      });
     }
 
-    if (
-      selectedOrder &&
-      String(selectedOrder.id) === String(id)
-    ) {
-      setSelectedOrder((prev) => ({
-        ...prev,
-        status,
-      }));
-    }
+    setSelectedOrder((prev) =>
+      prev && String(prev.id) === String(id)
+        ? { ...prev, status }
+        : prev
+    );
 
     window.dispatchEvent(new Event("ordersUpdated"));
   };
@@ -121,27 +124,9 @@ function Orders() {
     );
   };
 
-  const getDate = (date) => {
-    if (!date) return "—";
+  const getDate = (date) => formatDisplayDate(date, "—");
 
-    const formattedDate = new Date(date);
-
-    if (Number.isNaN(formattedDate.getTime())) return date;
-
-    return formattedDate.toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  };
-
-  const getOrderId = (id) => {
-    const value = String(id);
-
-    return value.startsWith("ORD")
-      ? value
-      : `ORD${value.slice(-6)}`;
-  };
+  const getOrderId = (id) => formatOrderId(id);
 
   const filteredOrders = orders.filter((order) => {
     const customerName =
@@ -182,7 +167,7 @@ function Orders() {
     {
       label: "Total Revenue",
       value: `₹${orders
-        .filter((order) => order.status === "Served")
+        .filter(isPaidOrServedOrder)
         .reduce(
           (total, order) => total + Number(order.total || 0),
           0
@@ -372,7 +357,7 @@ function Orders() {
 
       {selectedOrder && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-gray-700 bg-[#1B2528] p-6">
+          <div className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-gray-700 bg-[#1B2528] p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold text-white">
                 Order Details
@@ -425,12 +410,32 @@ function Orders() {
                 </span>
               </p>
 
-              <p className="text-gray-400">
-                Items:{" "}
-                <span className="text-white">
-                  {getOrderItems(selectedOrder.items)}
-                </span>
-              </p>
+              <div>
+                <p className="text-gray-400">Items:</p>
+                <div className="mt-2 space-y-1.5 rounded-xl bg-[#101719] p-3">
+                  {Array.isArray(selectedOrder.items) &&
+                  selectedOrder.items.length > 0 ? (
+                    selectedOrder.items.map((item, idx) => {
+                      const qty = Number(item.quantity || item.qty || 1);
+                      return (
+                        <div
+                          key={item.id || `${item.name}-${idx}`}
+                          className="flex justify-between gap-2 text-xs text-gray-200"
+                        >
+                          <span>
+                            {item.name || item.title || "Item"} × {qty}
+                          </span>
+                          <span className="shrink-0 font-medium text-[#29C7BD]">
+                            ₹{Number(item.price || 0) * qty}
+                          </span>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <span className="text-xs text-gray-400">—</span>
+                  )}
+                </div>
+              </div>
 
               <p className="text-gray-400">
                 Quantity:{" "}

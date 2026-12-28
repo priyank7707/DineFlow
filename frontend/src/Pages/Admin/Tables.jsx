@@ -1,5 +1,4 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Plus,
   Users,
@@ -8,12 +7,15 @@ import {
   Utensils,
   Pencil,
   Trash2,
+  X,
 } from "lucide-react";
-
-const initialTables = [
-  { id: 1, name: "Table 01", seats: 2, status: "Available" },
-  { id: 2, name: "Table 02", seats: 4, status: "Occupied" },
-];
+import {
+  DEFAULT_TABLES,
+  STORAGE_KEYS,
+  generateId,
+  readSeededStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 const statusStyles = {
   Available: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
@@ -21,9 +23,40 @@ const statusStyles = {
   Occupied: "bg-red-500/10 text-red-400 border-red-500/20",
 };
 
+const tableStatuses = ["Available", "Reserved", "Occupied"];
+
 function Tables() {
-  const [tables, setTables] = useState(initialTables);
+  const [tables, setTables] = useState(() =>
+    readSeededStorage(STORAGE_KEYS.TABLES, DEFAULT_TABLES)
+  );
   const [filter, setFilter] = useState("All");
+  const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [formData, setFormData] = useState({
+    name: "",
+    seats: "4",
+    status: "Available",
+  });
+  const [formError, setFormError] = useState("");
+
+  useEffect(() => {
+    const loadTables = () => {
+      setTables(readSeededStorage(STORAGE_KEYS.TABLES, DEFAULT_TABLES));
+    };
+
+    window.addEventListener("storage", loadTables);
+    window.addEventListener("tablesUpdated", loadTables);
+
+    return () => {
+      window.removeEventListener("storage", loadTables);
+      window.removeEventListener("tablesUpdated", loadTables);
+    };
+  }, []);
+
+  const saveTables = (updatedTables) => {
+    writeStorage(STORAGE_KEYS.TABLES, updatedTables, "tablesUpdated");
+    setTables(updatedTables);
+  };
 
   const filteredTables =
     filter === "All"
@@ -57,8 +90,88 @@ function Tables() {
     },
   ];
 
+  const openAddModal = () => {
+    setEditingId(null);
+    setFormData({ name: "", seats: "4", status: "Available" });
+    setFormError("");
+    setShowForm(true);
+  };
+
+  const openEditModal = (table) => {
+    setEditingId(table.id);
+    setFormData({
+      name: table.name,
+      seats: String(table.seats),
+      status: table.status || "Available",
+    });
+    setFormError("");
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setFormError("");
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    const trimmedName = formData.name.trim();
+    const seatsCount = Number(formData.seats);
+
+    if (!trimmedName) {
+      setFormError("Please enter a table name.");
+      return;
+    }
+
+    if (!Number.isFinite(seatsCount) || seatsCount < 1 || seatsCount > 20) {
+      setFormError("Seats must be between 1 and 20.");
+      return;
+    }
+
+    const duplicate = tables.some(
+      (t) =>
+        t.name.trim().toLowerCase() === trimmedName.toLowerCase() &&
+        t.id !== editingId
+    );
+
+    if (duplicate) {
+      setFormError("A table with this name already exists.");
+      return;
+    }
+
+    if (editingId !== null) {
+      saveTables(
+        tables.map((t) =>
+          t.id === editingId
+            ? {
+                ...t,
+                name: trimmedName,
+                seats: seatsCount,
+                status: formData.status,
+              }
+            : t
+        )
+      );
+    } else {
+      saveTables([
+        ...tables,
+        {
+          id: generateId(),
+          name: trimmedName,
+          seats: seatsCount,
+          status: formData.status,
+        },
+      ]);
+    }
+
+    closeForm();
+  };
+
   const handleDelete = (id) => {
-    setTables((prev) => prev.filter((table) => table.id !== id));
+    if (!window.confirm("Are you sure you want to delete this table?")) return;
+    saveTables(tables.filter((table) => table.id !== id));
   };
 
   return (
@@ -73,6 +186,7 @@ function Tables() {
 
         <button
           type="button"
+          onClick={openAddModal}
           className="flex items-center justify-center gap-2 rounded-xl bg-[#0B8787] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#29C7BD] hover:text-[#101719]"
         >
           <Plus size={18} />
@@ -113,7 +227,7 @@ function Tables() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {["All", "Available", "Reserved", "Occupied"].map((item) => (
+            {["All", ...tableStatuses].map((item) => (
               <button
                 key={item}
                 type="button"
@@ -142,7 +256,9 @@ function Tables() {
                 </div>
 
                 <span
-                  className={`rounded-full border px-3 py-1 text-xs font-medium ${statusStyles[table.status]}`}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium ${
+                    statusStyles[table.status] || statusStyles.Available
+                  }`}
                 >
                   {table.status}
                 </span>
@@ -154,12 +270,13 @@ function Tables() {
 
               <div className="mt-2 flex items-center gap-2 text-sm text-gray-400">
                 <Users size={16} />
-                {table.seats} Seats
+                {table.seats} {Number(table.seats) === 1 ? "Seat" : "Seats"}
               </div>
 
               <div className="mt-5 flex items-center justify-end gap-2 border-t border-white/5 pt-4">
                 <button
                   type="button"
+                  onClick={() => openEditModal(table)}
                   aria-label={`Edit ${table.name}`}
                   className="rounded-lg bg-[#0B8787]/10 p-2 text-[#29C7BD] transition hover:bg-[#0B8787]/25"
                 >
@@ -185,6 +302,114 @@ function Tables() {
           </p>
         )}
       </div>
+
+      {showForm && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#1B2528] p-6">
+            <div className="mb-6 flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-white">
+                {editingId !== null ? "Edit Table" : "Add New Table"}
+              </h3>
+
+              <button
+                type="button"
+                onClick={closeForm}
+                className="text-gray-400 transition hover:text-white"
+                aria-label="Close form"
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="table-name"
+                  className="mb-2 block text-sm font-medium text-gray-300"
+                >
+                  Table Name
+                </label>
+                <input
+                  id="table-name"
+                  autoFocus
+                  value={formData.name}
+                  onChange={(e) => {
+                    setFormData({ ...formData, name: e.target.value });
+                    setFormError("");
+                  }}
+                  placeholder="e.g. Table 05"
+                  className="w-full rounded-xl border border-white/10 bg-[#101719] px-4 py-3 text-sm text-white outline-none placeholder:text-gray-500 focus:border-[#29C7BD]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="table-seats"
+                  className="mb-2 block text-sm font-medium text-gray-300"
+                >
+                  Number of Seats
+                </label>
+                <input
+                  id="table-seats"
+                  type="number"
+                  min="1"
+                  max="20"
+                  value={formData.seats}
+                  onChange={(e) => {
+                    setFormData({ ...formData, seats: e.target.value });
+                    setFormError("");
+                  }}
+                  className="w-full rounded-xl border border-white/10 bg-[#101719] px-4 py-3 text-sm text-white outline-none focus:border-[#29C7BD]"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="table-status"
+                  className="mb-2 block text-sm font-medium text-gray-300"
+                >
+                  Status
+                </label>
+                <select
+                  id="table-status"
+                  value={formData.status}
+                  onChange={(e) =>
+                    setFormData({ ...formData, status: e.target.value })
+                  }
+                  className="w-full rounded-xl border border-white/10 bg-[#101719] px-4 py-3 text-sm text-white outline-none focus:border-[#29C7BD]"
+                >
+                  {tableStatuses.map((status) => (
+                    <option key={status} value={status}>
+                      {status}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {formError && (
+                <p className="text-xs text-red-400">{formError}</p>
+              )}
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={closeForm}
+                  className="rounded-xl border border-white/10 px-4 py-2.5 text-sm text-gray-300 transition hover:bg-white/5"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  className="rounded-xl bg-[#0B8787] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#096f6f]"
+                >
+                  {editingId !== null ? "Save Changes" : "Add Table"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

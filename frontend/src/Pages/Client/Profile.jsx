@@ -1,35 +1,71 @@
 
-import { useState } from "react";
-import { User, Mail, Phone, MapPin, Pencil, Save, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { User, Mail, Phone, MapPin, Pencil, Save, X, ArrowRight } from "lucide-react";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function Profile() {
-  const customer = JSON.parse(
-    localStorage.getItem("customerAuth") || "{}"
+  const [customer, setCustomer] = useState(() =>
+    readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {})
   );
 
   const [isEditing, setIsEditing] = useState(false);
 
-  const [profile, setProfile] = useState({
+  const [profile, setProfile] = useState(() => ({
     name: customer.name || "",
     email: customer.email || "",
     phone: customer.phone || "",
     address: customer.address || "",
-  });
+  }));
 
   const [error, setError] = useState("");
 
+  useEffect(() => {
+    const syncAuth = () => {
+      const latest = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {});
+      setCustomer(latest);
+      setProfile({
+        name: latest.name || "",
+        email: latest.email || "",
+        phone: latest.phone || "",
+        address: latest.address || "",
+      });
+    };
+
+    window.addEventListener("storage", syncAuth);
+    window.addEventListener("customerAuthUpdated", syncAuth);
+
+    return () => {
+      window.removeEventListener("storage", syncAuth);
+      window.removeEventListener("customerAuthUpdated", syncAuth);
+    };
+  }, []);
+
   const handleChange = (e) => {
+    const { name, value } = e.target;
+
     setProfile({
       ...profile,
-      [e.target.name]: e.target.value,
+      [name]: name === "phone" ? value.replace(/\D/g, "") : value,
     });
 
     setError("");
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = (e) => {
+    e.preventDefault();
+
+    if (!customer.email) {
+      setError("Please login to update your profile.");
+      return;
+    }
+
     if (!profile.name.trim()) {
       setError("Please enter your full name.");
       return;
@@ -49,26 +85,22 @@ function Profile() {
       address: profile.address.trim(),
     };
 
-    const customers = JSON.parse(
-      localStorage.getItem("customers") || "[]"
-    );
+    const customers = readStorage(STORAGE_KEYS.CUSTOMERS, []);
 
     const updatedCustomers = customers.map((item) =>
-      item.email?.toLowerCase() === customer.email?.toLowerCase()
+      item.email?.trim().toLowerCase() === customer.email?.trim().toLowerCase()
         ? { ...item, ...updatedCustomer }
         : item
     );
 
-    localStorage.setItem(
-      "customers",
-      JSON.stringify(updatedCustomers)
+    writeStorage(STORAGE_KEYS.CUSTOMERS, updatedCustomers);
+    writeStorage(
+      STORAGE_KEYS.CUSTOMER_AUTH,
+      updatedCustomer,
+      "customerAuthUpdated"
     );
 
-    localStorage.setItem(
-      "customerAuth",
-      JSON.stringify(updatedCustomer)
-    );
-
+    setCustomer(updatedCustomer);
     setProfile(updatedCustomer);
     setIsEditing(false);
     setError("");
@@ -110,7 +142,31 @@ function Profile() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#1B2528] p-5 sm:p-8">
+        {!customer.email ? (
+          <div className="rounded-2xl border border-white/10 bg-[#1B2528] px-6 py-16 text-center">
+            <User size={48} className="mx-auto mb-4 text-[#29C7BD]" />
+
+            <h2 className="text-xl font-semibold">
+              Please Login First
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-md text-sm text-gray-400">
+              Login to your account to view and edit your profile details.
+            </p>
+
+            <Link
+              to="/login"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0B8787] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#29C7BD] hover:text-[#101719]"
+            >
+              Login Now
+              <ArrowRight size={17} />
+            </Link>
+          </div>
+        ) : (
+        <form
+          onSubmit={handleSubmit}
+          className="rounded-2xl border border-white/10 bg-[#1B2528] p-5 sm:p-8"
+        >
           <div className="mb-8 flex items-center gap-4">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#0B8787]">
               <User size={32} />
@@ -178,8 +234,7 @@ function Profile() {
                 </button>
 
                 <button
-                  type="button"
-                  onClick={handleSubmit}
+                  type="submit"
                   className="flex items-center justify-center gap-2 rounded-xl bg-[#0B8787] px-6 py-3 text-sm font-semibold transition hover:bg-[#29C7BD] hover:text-[#101719]"
                 >
                   <Save size={18} />
@@ -197,7 +252,8 @@ function Profile() {
               </button>
             )}
           </div>
-        </div>
+        </form>
+        )}
       </main>
 
       <Footer />

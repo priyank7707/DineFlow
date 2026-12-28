@@ -14,6 +14,7 @@ import {
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import Navbar from "./Navbar";
 import Footer from "./Footer";
+import { STORAGE_KEYS, readStorage } from "../../utils/restaurantData";
 
 const menuItems = [
   {
@@ -49,9 +50,7 @@ function CustomerLayout({ children, title, description }) {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const customer = JSON.parse(
-    localStorage.getItem("customerAuth") || "{}"
-  );
+  const customer = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {});
 
   const handleLogout = () => {
     localStorage.removeItem("customerAuth");
@@ -149,7 +148,7 @@ function CustomerLayout({ children, title, description }) {
           </aside>
 
           {isSidebarOpen && (
-            <div className="fixed inset-0 z-[60] md:hidden">
+            <div className="fixed inset-0 z-60 md:hidden">
               <button
                 type="button"
                 aria-label="Close menu"

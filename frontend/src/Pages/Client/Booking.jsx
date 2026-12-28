@@ -11,18 +11,19 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  generateId,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function Booking() {
   const navigate = useNavigate();
   const alertShown = useRef(false);
 
-  const customer = JSON.parse(
-    localStorage.getItem("customerAuth") || "{}"
-  );
-
-  const customers = JSON.parse(
-    localStorage.getItem("customers") || "[]"
-  );
+  const customer = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {});
+  const customers = readStorage(STORAGE_KEYS.CUSTOMERS, []);
 
   const account = customers.find((item) => {
     const sameEmail =
@@ -68,7 +69,7 @@ function Booking() {
 
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: name === "phone" ? value.replace(/\D/g, "") : value,
     }));
   };
 
@@ -86,17 +87,31 @@ function Booking() {
       return;
     }
 
+    if (!/^[0-9]{10}$/.test(formData.phone.trim())) {
+      alert("Please enter a valid 10-digit phone number.");
+      return;
+    }
+
     if (formData.date < minDate) {
       alert("Please select today or a future date.");
       return;
     }
 
-    const bookings = JSON.parse(
-      localStorage.getItem("bookings") || "[]"
-    );
+    if (formData.date === minDate && formData.time) {
+      const nowTime = `${String(today.getHours()).padStart(2, "0")}:${String(
+        today.getMinutes()
+      ).padStart(2, "0")}`;
+
+      if (formData.time < nowTime) {
+        alert("Please select an upcoming time for today.");
+        return;
+      }
+    }
+
+    const bookings = readStorage(STORAGE_KEYS.BOOKINGS, []);
 
     const newBooking = {
-      id: `BOOK-${Date.now()}`,
+      id: `BOOK-${generateId()}`,
       customerId:
         customer.id ||
         customer._id ||
@@ -113,17 +128,14 @@ function Booking() {
       bookingDate: new Date().toISOString(),
     };
 
-    const updatedBookings = [...bookings, newBooking];
-
-    localStorage.setItem(
-      "bookings",
-      JSON.stringify(updatedBookings)
+    writeStorage(
+      STORAGE_KEYS.BOOKINGS,
+      [...bookings, newBooking],
+      "bookingsUpdated"
     );
 
-    window.dispatchEvent(new Event("bookingsUpdated"));
-
     alert("Your table has been reserved successfully!");
-    navigate("/customer-dashboard");
+    navigate("/my-bookings");
   };
 
   if (!customerEmail) {
@@ -219,7 +231,8 @@ function Booking() {
                     name="phone"
                     value={formData.phone}
                     onChange={handleChange}
-                    placeholder="Enter your phone number"
+                    maxLength={10}
+                    placeholder="Enter 10-digit phone number"
                     required
                     className="w-full min-w-0 bg-transparent py-3.5 text-sm text-white outline-none placeholder:text-gray-500 sm:py-4"
                   />

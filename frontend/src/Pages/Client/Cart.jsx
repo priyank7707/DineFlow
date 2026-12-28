@@ -11,38 +11,63 @@ import {
 import { Link } from "react-router-dom";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  getCartItemKey,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
+
+function normalizeCart(items) {
+  return items.map((item) => ({
+    ...item,
+    quantity: Math.max(1, Number(item.quantity || item.qty) || 1),
+    price: Number(item.price) || 0,
+  }));
+}
 
 function Cart() {
-  const [cart, setCart] = useState(() => {
-    const savedCart = JSON.parse(localStorage.getItem("cart") || "[]");
-
-    return savedCart.map((item) => ({
-      ...item,
-      quantity: Math.max(1, Number(item.quantity || item.qty) || 1),
-      price: Number(item.price) || 0,
-    }));
-  });
+  const [cart, setCart] = useState(() =>
+    normalizeCart(readStorage(STORAGE_KEYS.CART, []))
+  );
 
   useEffect(() => {
-    localStorage.setItem("cart", JSON.stringify(cart));
-    window.dispatchEvent(new Event("cartUpdated"));
-  }, [cart]);
+    const syncCart = () => {
+      setCart(normalizeCart(readStorage(STORAGE_KEYS.CART, [])));
+    };
 
-  const increaseQuantity = (name) => {
-    setCart((prev) =>
+    window.addEventListener("storage", syncCart);
+    window.addEventListener("cartUpdated", syncCart);
+
+    return () => {
+      window.removeEventListener("storage", syncCart);
+      window.removeEventListener("cartUpdated", syncCart);
+    };
+  }, []);
+
+  const updateCart = (updater) => {
+    setCart((prev) => {
+      const next = updater(prev);
+      writeStorage(STORAGE_KEYS.CART, next, "cartUpdated");
+      return next;
+    });
+  };
+
+  const increaseQuantity = (itemKey) => {
+    updateCart((prev) =>
       prev.map((item) =>
-        item.name === name
+        getCartItemKey(item) === itemKey
           ? { ...item, quantity: item.quantity + 1 }
           : item
       )
     );
   };
 
-  const decreaseQuantity = (name) => {
-    setCart((prev) =>
+  const decreaseQuantity = (itemKey) => {
+    updateCart((prev) =>
       prev
         .map((item) =>
-          item.name === name
+          getCartItemKey(item) === itemKey
             ? { ...item, quantity: item.quantity - 1 }
             : item
         )
@@ -50,8 +75,10 @@ function Cart() {
     );
   };
 
-  const removeItem = (name) => {
-    setCart((prev) => prev.filter((item) => item.name !== name));
+  const removeItem = (itemKey) => {
+    updateCart((prev) =>
+      prev.filter((item) => getCartItemKey(item) !== itemKey)
+    );
   };
 
   const totalItems = cart.reduce(
@@ -110,16 +137,27 @@ function Cart() {
           ) : (
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
               <div className="space-y-4 lg:col-span-2">
-                {cart.map((item) => (
+                {cart.map((item) => {
+                  const itemKey = getCartItemKey(item);
+
+                  return (
                   <div
-                    key={item.name}
+                    key={itemKey}
                     className="rounded-2xl border border-white/5 bg-[#1B2528] p-4 sm:p-6"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0B8787]/15 text-[#29C7BD] sm:h-12 sm:w-12">
-                          <Utensils size={22} />
-                        </div>
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.name}
+                            className="h-11 w-11 shrink-0 rounded-xl object-cover sm:h-12 sm:w-12"
+                          />
+                        ) : (
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0B8787]/15 text-[#29C7BD] sm:h-12 sm:w-12">
+                            <Utensils size={22} />
+                          </div>
+                        )}
 
                         <div className="min-w-0">
                           <h3 className="break-words text-base font-bold text-white sm:text-lg">
@@ -137,7 +175,8 @@ function Cart() {
                       </div>
 
                       <button
-                        onClick={() => removeItem(item.name)}
+                        type="button"
+                        onClick={() => removeItem(itemKey)}
                         className="shrink-0 rounded-lg p-2 text-red-400 transition hover:bg-red-500/10"
                         aria-label={`Remove ${item.name}`}
                       >
@@ -148,7 +187,8 @@ function Cart() {
                     <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/5 pt-4">
                       <div className="flex items-center gap-3">
                         <button
-                          onClick={() => decreaseQuantity(item.name)}
+                          type="button"
+                          onClick={() => decreaseQuantity(itemKey)}
                           className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 text-white transition hover:bg-[#0B8787]"
                           aria-label={`Decrease ${item.name} quantity`}
                         >
@@ -160,7 +200,8 @@ function Cart() {
                         </span>
 
                         <button
-                          onClick={() => increaseQuantity(item.name)}
+                          type="button"
+                          onClick={() => increaseQuantity(itemKey)}
                           className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#0B8787] text-white transition hover:bg-[#29C7BD]"
                           aria-label={`Increase ${item.name} quantity`}
                         >
@@ -173,7 +214,8 @@ function Cart() {
                       </p>
                     </div>
                   </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="h-fit rounded-2xl border border-white/5 bg-[#1B2528] p-5 sm:p-6">
@@ -192,12 +234,16 @@ function Cart() {
                 </div>
 
                 <div className="mt-4 flex items-center justify-between gap-2">
-                  <span className="text-sm text-gray-400">Total Amount</span>
+                  <span className="text-sm text-gray-400">Subtotal</span>
 
                   <span className="text-xl font-bold text-[#29C7BD]">
                     ₹{totalAmount}
                   </span>
                 </div>
+
+                <p className="mt-2 text-xs text-gray-400">
+                  Delivery fee (₹40) will be added at checkout.
+                </p>
 
                 <Link
                   to="/checkout"

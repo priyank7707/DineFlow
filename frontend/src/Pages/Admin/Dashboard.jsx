@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CalendarCheck,
   Table2,
@@ -10,6 +10,13 @@ import Sidebar from "../../components/Admin/Sidebar";
 import Header from "../../components/Admin/Header";
 import DashboardCard from "../../components/Admin/DashboardCard";
 import RecentBookings from "../../components/Admin/RecentBookings";
+import {
+  DEFAULT_TABLES,
+  STORAGE_KEYS,
+  isPaidOrServedOrder,
+  readSeededStorage,
+  readStorage,
+} from "../../utils/restaurantData";
 
 import Tables from "./Tables";
 import Bookings from "./Bookings";
@@ -21,33 +28,6 @@ import Customers from "./Customers";
 import Reviews from "./Reviews";
 import Reports from "./Reports";
 import Settings from "./Settings";
-
-const dashboardData = [
-  {
-    title: "Total Bookings",
-    value: "--",
-    icon: CalendarCheck,
-    description: "Restaurant bookings",
-  },
-  {
-    title: "Total Tables",
-    value: "--",
-    icon: Table2,
-    description: "Restaurant tables",
-  },
-  {
-    title: "Total Orders",
-    value: "--",
-    icon: ShoppingBag,
-    description: "Restaurant orders",
-  },
-  {
-    title: "Total Revenue",
-    value: "--",
-    icon: IndianRupee,
-    description: "Restaurant revenue",
-  },
-];
 
 const pageDetails = {
   Dashboard: {
@@ -99,6 +79,81 @@ const pageDetails = {
 function Dashboard({ user, onLogout }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [activePage, setActivePage] = useState("Dashboard");
+  const [metrics, setMetrics] = useState(() => ({
+    bookings: readStorage(STORAGE_KEYS.BOOKINGS, []),
+    tables: readSeededStorage(STORAGE_KEYS.TABLES, DEFAULT_TABLES),
+    orders: readStorage(STORAGE_KEYS.ORDERS, []),
+  }));
+
+  useEffect(() => {
+    const syncMetrics = () => {
+      setMetrics({
+        bookings: readStorage(STORAGE_KEYS.BOOKINGS, []),
+        tables: readSeededStorage(STORAGE_KEYS.TABLES, DEFAULT_TABLES),
+        orders: readStorage(STORAGE_KEYS.ORDERS, []),
+      });
+    };
+
+    window.addEventListener("focus", syncMetrics);
+    window.addEventListener("storage", syncMetrics);
+    window.addEventListener("bookingsUpdated", syncMetrics);
+    window.addEventListener("ordersUpdated", syncMetrics);
+    window.addEventListener("tablesUpdated", syncMetrics);
+
+    return () => {
+      window.removeEventListener("focus", syncMetrics);
+      window.removeEventListener("storage", syncMetrics);
+      window.removeEventListener("bookingsUpdated", syncMetrics);
+      window.removeEventListener("ordersUpdated", syncMetrics);
+      window.removeEventListener("tablesUpdated", syncMetrics);
+    };
+  }, []);
+
+  const pendingBookings = metrics.bookings.filter(
+    (b) => !b.status || b.status === "Pending"
+  ).length;
+  const availableTables = metrics.tables.filter(
+    (t) => t.status === "Available"
+  ).length;
+  const pendingOrders = metrics.orders.filter(
+    (o) => !o.status || o.status === "Pending"
+  ).length;
+  const paidOrders = metrics.orders.filter(isPaidOrServedOrder);
+  const totalRevenue = paidOrders.reduce(
+    (sum, o) => sum + Number(o.total || 0),
+    0
+  );
+
+  const dashboardData = [
+    {
+      title: "Total Bookings",
+      value: metrics.bookings.length,
+      icon: CalendarCheck,
+      change: `${pendingBookings} pending`,
+      description: "Restaurant bookings",
+    },
+    {
+      title: "Total Tables",
+      value: metrics.tables.length,
+      icon: Table2,
+      change: `${availableTables} available`,
+      description: "Restaurant tables",
+    },
+    {
+      title: "Total Orders",
+      value: metrics.orders.length,
+      icon: ShoppingBag,
+      change: `${pendingOrders} pending`,
+      description: "Restaurant orders",
+    },
+    {
+      title: "Total Revenue",
+      value: `₹${totalRevenue}`,
+      icon: IndianRupee,
+      change: `${paidOrders.length} settled`,
+      description: "Served & paid orders",
+    },
+  ];
 
   const currentPage = pageDetails[activePage];
 
@@ -132,7 +187,7 @@ function Dashboard({ user, onLogout }) {
         return <Reports />;
 
       case "Settings":
-        return <Settings />;
+        return <Settings user={user} />;
 
       default:
         return (
@@ -154,13 +209,17 @@ function Dashboard({ user, onLogout }) {
                   title={item.title}
                   value={item.value}
                   icon={item.icon}
+                  change={item.change}
                   description={item.description}
                 />
               ))}
             </div>
 
             <div className="mt-8">
-              <RecentBookings />
+              <RecentBookings
+                bookings={metrics.bookings}
+                onViewAll={() => setActivePage("Bookings")}
+              />
             </div>
           </>
         );
@@ -187,6 +246,7 @@ function Dashboard({ user, onLogout }) {
           userEmail={user?.email}
           onMenuClick={() => setIsSidebarOpen(true)}
           onLogout={onLogout}
+          onNavigate={setActivePage}
         />
 
         <div className="p-5 sm:p-8">

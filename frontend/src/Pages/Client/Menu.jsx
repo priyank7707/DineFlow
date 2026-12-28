@@ -1,6 +1,6 @@
 
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   Plus,
@@ -9,25 +9,30 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  DEFAULT_MENU_ITEMS,
+  STORAGE_KEYS,
+  getCartItemKey,
+  readSeededStorage,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function getAdminItems() {
-  try {
-    const savedItems = JSON.parse(
-      localStorage.getItem("menuItems") || "[]"
-    );
-
-    return Array.isArray(savedItems) ? savedItems : [];
-  } catch {
-    return [];
-  }
+  return readSeededStorage(STORAGE_KEYS.MENU, DEFAULT_MENU_ITEMS);
 }
 
 function Menu() {
-  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [searchParams] = useSearchParams();
+  const initialCategory = searchParams.get("category") || "All";
+  const [selectedCategory, setSelectedCategory] = useState(initialCategory);
   const [addedItems, setAddedItems] = useState([]);
   const [adminItems, setAdminItems] = useState(getAdminItems);
+  const timersRef = useRef({});
 
   useEffect(() => {
+    const timerIds = timersRef.current;
+
     const updateMenu = () => {
       setAdminItems(getAdminItems());
     };
@@ -35,11 +40,10 @@ function Menu() {
     window.addEventListener("storage", updateMenu);
     window.addEventListener("menuUpdated", updateMenu);
 
-    updateMenu();
-
     return () => {
       window.removeEventListener("storage", updateMenu);
       window.removeEventListener("menuUpdated", updateMenu);
+      Object.values(timerIds).forEach(clearTimeout);
     };
   }, []);
 
@@ -53,28 +57,24 @@ function Menu() {
     ...new Set(items.map((item) => item.category).filter(Boolean)),
   ];
 
+  const activeCategory = categories.includes(selectedCategory)
+    ? selectedCategory
+    : "All";
+
   const filteredItems =
-    selectedCategory === "All"
+    activeCategory === "All"
       ? items
       : items.filter(
-          (item) => item.category === selectedCategory
+          (item) => item.category === activeCategory
         );
 
   const addToCart = (item) => {
-    let cart = [];
-
-    try {
-      const savedCart = JSON.parse(
-        localStorage.getItem("cart") || "[]"
-      );
-
-      cart = Array.isArray(savedCart) ? savedCart : [];
-    } catch {
-      cart = [];
-    }
+    const itemKey = getCartItemKey(item);
+    const savedCart = readStorage(STORAGE_KEYS.CART, []);
+    const cart = savedCart.map((cartItem) => ({ ...cartItem }));
 
     const existingItem = cart.find(
-      (cartItem) => cartItem.id === item.id
+      (cartItem) => getCartItemKey(cartItem) === itemKey
     );
 
     if (existingItem) {
@@ -88,20 +88,16 @@ function Menu() {
       });
     }
 
-    try {
-      localStorage.setItem("cart", JSON.stringify(cart));
-      window.dispatchEvent(new Event("cartUpdated"));
+    if (writeStorage(STORAGE_KEYS.CART, cart, "cartUpdated")) {
+      setAddedItems((prev) =>
+        prev.includes(itemKey) ? prev : [...prev, itemKey]
+      );
 
-      setAddedItems((prev) => [
-        ...new Set([...prev, item.name]),
-      ]);
-
-      setTimeout(() => {
-        setAddedItems((prev) =>
-          prev.filter((name) => name !== item.name)
-        );
+      clearTimeout(timersRef.current[itemKey]);
+      timersRef.current[itemKey] = setTimeout(() => {
+        setAddedItems((prev) => prev.filter((key) => key !== itemKey));
       }, 1200);
-    } catch {
+    } else {
       alert("Unable to add item. Please check your browser storage.");
     }
   };
@@ -133,7 +129,7 @@ function Menu() {
                   key={category}
                   onClick={() => setSelectedCategory(category)}
                   className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:px-5 sm:py-3 sm:text-sm ${
-                    selectedCategory === category
+                    activeCategory === category
                       ? "bg-[#0B8787] text-white"
                       : "border border-white/10 bg-[#1B2528] text-gray-300 hover:border-[#29C7BD] hover:text-[#29C7BD]"
                   }`}
@@ -159,7 +155,7 @@ function Menu() {
                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                       />
                     ) : (
-                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#183537] to-[#101719]">
+                      <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-[#183537] to-[#101719]">
                         <UtensilsCrossed
                           size={48}
                           className="text-[#29C7BD]/60"
@@ -186,7 +182,7 @@ function Menu() {
                         onClick={() => addToCart(item)}
                         className="inline-flex items-center gap-2 rounded-lg bg-[#0B8787] px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-[#29C7BD]"
                       >
-                        {addedItems.includes(item.name) ? (
+                        {addedItems.includes(getCartItemKey(item)) ? (
                           <>
                             <Check size={16} />
                             Added

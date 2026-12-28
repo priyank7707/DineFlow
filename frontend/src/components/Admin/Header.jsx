@@ -1,6 +1,30 @@
 
 import { useEffect, useRef, useState } from "react";
-import { Search, Bell, ChevronDown, LogOut, Menu, X } from "lucide-react";
+import {
+  Search,
+  Bell,
+  ChevronDown,
+  LogOut,
+  Menu,
+  X,
+  CalendarCheck,
+  ShoppingBag,
+} from "lucide-react";
+import { STORAGE_KEYS, readStorage } from "../../utils/restaurantData";
+
+const quickNavItems = [
+  "Dashboard",
+  "Tables",
+  "Bookings",
+  "Menu",
+  "Categories",
+  "Orders",
+  "Payments",
+  "Customers",
+  "Reviews",
+  "Reports",
+  "Settings",
+];
 
 function Header({
   title = "Dashboard",
@@ -9,22 +33,64 @@ function Header({
   userEmail,
   onMenuClick,
   onLogout,
+  onNavigate,
 }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [counts, setCounts] = useState({ pendingBookings: 0, pendingOrders: 0 });
   const profileRef = useRef(null);
+  const notificationsRef = useRef(null);
 
   useEffect(() => {
-    if (!isProfileOpen) return;
+    const loadCounts = () => {
+      const bookings = readStorage(STORAGE_KEYS.BOOKINGS, []);
+      const orders = readStorage(STORAGE_KEYS.ORDERS, []);
+
+      setCounts({
+        pendingBookings: bookings.filter(
+          (b) => !b.status || b.status === "Pending"
+        ).length,
+        pendingOrders: orders.filter(
+          (o) => !o.status || o.status === "Pending"
+        ).length,
+      });
+    };
+
+    loadCounts();
+    window.addEventListener("focus", loadCounts);
+    window.addEventListener("storage", loadCounts);
+    window.addEventListener("bookingsUpdated", loadCounts);
+    window.addEventListener("ordersUpdated", loadCounts);
+
+    return () => {
+      window.removeEventListener("focus", loadCounts);
+      window.removeEventListener("storage", loadCounts);
+      window.removeEventListener("bookingsUpdated", loadCounts);
+      window.removeEventListener("ordersUpdated", loadCounts);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isProfileOpen && !isNotificationsOpen) return;
 
     const handleOutsideClick = (e) => {
       if (profileRef.current && !profileRef.current.contains(e.target)) {
         setIsProfileOpen(false);
       }
+      if (
+        notificationsRef.current &&
+        !notificationsRef.current.contains(e.target)
+      ) {
+        setIsNotificationsOpen(false);
+      }
     };
 
     const handleEscape = (e) => {
-      if (e.key === "Escape") setIsProfileOpen(false);
+      if (e.key === "Escape") {
+        setIsProfileOpen(false);
+        setIsNotificationsOpen(false);
+      }
     };
 
     document.addEventListener("mousedown", handleOutsideClick);
@@ -33,7 +99,20 @@ function Header({
       document.removeEventListener("mousedown", handleOutsideClick);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [isProfileOpen]);
+  }, [isProfileOpen, isNotificationsOpen]);
+
+  const totalAlerts = counts.pendingBookings + counts.pendingOrders;
+
+  const matchingPages = searchQuery.trim()
+    ? quickNavItems.filter((item) =>
+        item.toLowerCase().includes(searchQuery.trim().toLowerCase())
+      )
+    : [];
+
+  const handleSelectPage = (page) => {
+    if (onNavigate) onNavigate(page);
+    setSearchQuery("");
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/5 bg-[#1B2528]/95 px-4 py-3.5 backdrop-blur-md sm:px-6 sm:py-4 lg:px-8">
@@ -63,14 +142,70 @@ function Header({
 
         {/* Notifications & Profile */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3 md:order-3 lg:gap-4">
-          <button
-            type="button"
-            aria-label="Notifications"
-            className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-[#101719] text-gray-300 transition hover:border-[#29C7BD]/40 hover:text-[#29C7BD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#29C7BD] sm:h-10 sm:w-10"
-          >
-            <Bell size={18} className="sm:h-5 sm:w-5" />
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#29C7BD] ring-2 ring-[#101719]" />
-          </button>
+          <div ref={notificationsRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setIsNotificationsOpen((prev) => !prev)}
+              aria-label="Notifications"
+              aria-expanded={isNotificationsOpen}
+              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/10 bg-[#101719] text-gray-300 transition hover:border-[#29C7BD]/40 hover:text-[#29C7BD] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#29C7BD] sm:h-10 sm:w-10"
+            >
+              <Bell size={18} className="sm:h-5 sm:w-5" />
+              {totalAlerts > 0 && (
+                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#29C7BD] ring-2 ring-[#101719]" />
+              )}
+            </button>
+
+            {isNotificationsOpen && (
+              <div className="absolute right-0 mt-2 w-64 overflow-hidden rounded-xl border border-white/10 bg-[#1B2528] p-2 shadow-2xl shadow-black/50">
+                <p className="border-b border-white/5 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-gray-400">
+                  Notifications
+                </p>
+
+                {totalAlerts === 0 ? (
+                  <p className="px-3 py-4 text-center text-xs text-gray-400">
+                    No pending alerts right now.
+                  </p>
+                ) : (
+                  <div className="mt-1 space-y-1">
+                    {counts.pendingBookings > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsNotificationsOpen(false);
+                          if (onNavigate) onNavigate("Bookings");
+                        }}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-gray-200 transition hover:bg-[#253336]"
+                      >
+                        <CalendarCheck size={16} className="shrink-0 text-[#29C7BD]" />
+                        <span>
+                          {counts.pendingBookings} pending booking
+                          {counts.pendingBookings > 1 ? "s" : ""}
+                        </span>
+                      </button>
+                    )}
+
+                    {counts.pendingOrders > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsNotificationsOpen(false);
+                          if (onNavigate) onNavigate("Orders");
+                        }}
+                        className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-gray-200 transition hover:bg-[#253336]"
+                      >
+                        <ShoppingBag size={16} className="shrink-0 text-[#29C7BD]" />
+                        <span>
+                          {counts.pendingOrders} pending order
+                          {counts.pendingOrders > 1 ? "s" : ""}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           <div ref={profileRef} className="relative">
             <button
@@ -129,7 +264,7 @@ function Header({
         </div>
 
         {/* Search Input (full-width row 2 on mobile/small tablet, inline on md+) */}
-        <div className="order-3 w-full md:order-2 md:w-52 lg:w-64 xl:w-72">
+        <div className="relative order-3 w-full md:order-2 md:w-52 lg:w-64 xl:w-72">
           <div className="group flex items-center gap-2 rounded-xl border border-white/10 bg-[#101719] px-3 py-2 transition focus-within:border-[#29C7BD]/60 focus-within:ring-2 focus-within:ring-[#29C7BD]/15 sm:py-2.5">
             <Search
               size={17}
@@ -139,8 +274,14 @@ function Header({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search..."
-              aria-label="Search"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && matchingPages.length > 0) {
+                  e.preventDefault();
+                  handleSelectPage(matchingPages[0]);
+                }
+              }}
+              placeholder="Jump to section..."
+              aria-label="Jump to section"
               className="w-full min-w-0 bg-transparent text-sm text-white outline-none placeholder:text-gray-500"
             />
             {searchQuery && (
@@ -154,6 +295,22 @@ function Header({
               </button>
             )}
           </div>
+
+          {matchingPages.length > 0 && (
+            <div className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-xl border border-white/10 bg-[#1B2528] p-1 shadow-2xl shadow-black/50">
+              {matchingPages.map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => handleSelectPage(page)}
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-gray-200 transition hover:bg-[#253336] hover:text-[#29C7BD]"
+                >
+                  <span>{page}</span>
+                  <span className="text-xs text-gray-500">Open</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </header>

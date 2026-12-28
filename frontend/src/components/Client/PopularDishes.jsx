@@ -3,14 +3,14 @@ import { Link } from "react-router-dom";
 
 const dishes = [
   {
-    name: "Pizza",
+    name: "Margherita Pizza",
     category: "Fast Food",
     price: "₹249",
     image:
       "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=600&auto=format&fit=crop&q=80",
   },
   {
-    name: "Burger",
+    name: "Classic Burger",
     category: "Fast Food",
     price: "₹149",
     image:
@@ -18,13 +18,13 @@ const dishes = [
   },
   {
     name: "Gujarati Thali",
-    category: "Indian Food",
+    category: "Main Course",
     price: "₹199",
     image:
       "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=600&auto=format&fit=crop&q=80",
   },
   {
-    name: "Ice Cream",
+    name: "Vanilla Ice Cream",
     category: "Desserts",
     price: "₹99",
     image:

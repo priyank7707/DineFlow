@@ -9,8 +9,8 @@ const categories = [
       "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&auto=format&fit=crop&q=80",
   },
   {
-    name: "Indian Food",
-    description: "Traditional Indian Flavours",
+    name: "Main Course",
+    description: "Thali, Paneer & Indian Classics",
     image:
       "https://images.unsplash.com/photo-1546833999-b9f581a1996d?w=600&auto=format&fit=crop&q=80",
   },
@@ -59,7 +59,7 @@ function FoodCategories() {
         <div className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-2 sm:gap-6 lg:grid-cols-4">
           {categories.map((category) => (
             <Link
-              to="/menu"
+              to={`/menu?category=${encodeURIComponent(category.name)}`}
               key={category.name}
               className="group overflow-hidden rounded-2xl border border-white/5 bg-[#1B2528] transition duration-300 hover:-translate-y-1 hover:border-[#29C7BD]/40"
             >

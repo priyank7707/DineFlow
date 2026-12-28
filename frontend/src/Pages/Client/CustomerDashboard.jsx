@@ -14,10 +14,16 @@ import {
 import { Link } from "react-router-dom";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  formatDisplayDate,
+  formatOrderId,
+  readStorage,
+} from "../../utils/restaurantData";
 
 function CustomerDashboard() {
   const [customer, setCustomer] = useState(() =>
-    JSON.parse(localStorage.getItem("customerAuth") || "{}")
+    readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {})
   );
 
   const [customerOrders, setCustomerOrders] = useState([]);
@@ -25,9 +31,7 @@ function CustomerDashboard() {
 
   useEffect(() => {
     const loadDashboardData = () => {
-      const loggedInCustomer = JSON.parse(
-        localStorage.getItem("customerAuth") || "{}"
-      );
+      const loggedInCustomer = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {});
 
       setCustomer(loggedInCustomer);
 
@@ -39,8 +43,8 @@ function CustomerDashboard() {
         return;
       }
 
-      const allOrders = JSON.parse(localStorage.getItem("orders") || "[]");
-      const allBookings = JSON.parse(localStorage.getItem("bookings") || "[]");
+      const allOrders = readStorage(STORAGE_KEYS.ORDERS, []);
+      const allBookings = readStorage(STORAGE_KEYS.BOOKINGS, []);
 
       setCustomerOrders(
         allOrders.filter(
@@ -61,12 +65,14 @@ function CustomerDashboard() {
     window.addEventListener("storage", loadDashboardData);
     window.addEventListener("ordersUpdated", loadDashboardData);
     window.addEventListener("bookingsUpdated", loadDashboardData);
+    window.addEventListener("customerAuthUpdated", loadDashboardData);
 
     return () => {
       window.removeEventListener("focus", loadDashboardData);
       window.removeEventListener("storage", loadDashboardData);
       window.removeEventListener("ordersUpdated", loadDashboardData);
       window.removeEventListener("bookingsUpdated", loadDashboardData);
+      window.removeEventListener("customerAuthUpdated", loadDashboardData);
     };
   }, []);
 
@@ -127,6 +133,27 @@ function CustomerDashboard() {
       <Navbar />
 
       <main className="mx-auto w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+        {!customer.email ? (
+          <div className="rounded-2xl border border-white/10 bg-[#1B2528] px-6 py-16 text-center">
+            <Utensils size={48} className="mx-auto mb-4 text-[#29C7BD]" />
+
+            <h1 className="text-2xl font-bold text-white sm:text-3xl">
+              Please Login First
+            </h1>
+
+            <p className="mx-auto mt-3 max-w-md text-sm text-gray-400">
+              Login to access your customer dashboard, orders, and table bookings.
+            </p>
+
+            <Link
+              to="/login"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0B8787] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#29C7BD] hover:text-[#101719]"
+            >
+              Login Now
+              <ArrowRight size={17} />
+            </Link>
+          </div>
+        ) : (
         <div className="space-y-8">
 
           <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#1B2528]">
@@ -256,7 +283,7 @@ function CustomerDashboard() {
                     </p>
 
                     <h3 className="mt-2 text-lg font-bold text-white">
-                      #{latestOrder.id}
+                      {formatOrderId(latestOrder.id)}
                     </h3>
                   </div>
 
@@ -278,16 +305,7 @@ function CustomerDashboard() {
                     <div>
                       <p className="text-xs text-gray-400">Order Date</p>
                       <p className="mt-1 text-sm font-semibold text-white">
-                        {latestOrder.orderDate
-                          ? new Date(latestOrder.orderDate).toLocaleDateString(
-                              "en-IN",
-                              {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
-                              }
-                            )
-                          : "Not available"}
+                        {formatDisplayDate(latestOrder.orderDate, "Not available")}
                       </p>
                     </div>
                   </div>
@@ -318,7 +336,7 @@ function CustomerDashboard() {
 
                         return (
                           <div
-                            key={index}
+                            key={item.id || `${item.name}-${index}`}
                             className="flex items-center justify-between gap-3 text-sm"
                           >
                             <span className="text-gray-300">
@@ -387,6 +405,7 @@ function CustomerDashboard() {
           </section>
 
         </div>
+        )}
       </main>
 
       <Footer />

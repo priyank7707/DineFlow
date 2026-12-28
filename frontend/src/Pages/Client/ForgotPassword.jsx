@@ -11,6 +11,11 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function ForgotPassword() {
   const navigate = useNavigate();
@@ -27,10 +32,10 @@ function ForgotPassword() {
   const handleVerifyEmail = (e) => {
     e.preventDefault();
 
-    const customers = JSON.parse(localStorage.getItem("customers")) || [];
+    const customers = readStorage(STORAGE_KEYS.CUSTOMERS, []);
 
     const customer = customers.find(
-      (item) => item.email?.toLowerCase() === email.trim().toLowerCase()
+      (item) => item.email?.trim().toLowerCase() === email.trim().toLowerCase()
     );
 
     if (!customer) {
@@ -45,7 +50,7 @@ function ForgotPassword() {
   const handleResetPassword = (e) => {
     e.preventDefault();
 
-    if (newPassword.length < 6) {
+    if (!newPassword.trim() || newPassword.length < 6) {
       setError("Password must be at least 6 characters.");
       return;
     }
@@ -55,15 +60,15 @@ function ForgotPassword() {
       return;
     }
 
-    const customers = JSON.parse(localStorage.getItem("customers")) || [];
+    const customers = readStorage(STORAGE_KEYS.CUSTOMERS, []);
 
     const updatedCustomers = customers.map((customer) =>
-      customer.email?.toLowerCase() === email.trim().toLowerCase()
+      customer.email?.trim().toLowerCase() === email.trim().toLowerCase()
         ? { ...customer, password: newPassword }
         : customer
     );
 
-    localStorage.setItem("customers", JSON.stringify(updatedCustomers));
+    writeStorage(STORAGE_KEYS.CUSTOMERS, updatedCustomers);
 
     setError("");
     setSuccess("Your password has been reset successfully.");
@@ -105,7 +110,10 @@ function ForgotPassword() {
           {step === 1 && (
             <form onSubmit={handleVerifyEmail} className="mt-8 space-y-5">
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-300">
+                <label
+                  htmlFor="forgot-email"
+                  className="mb-2 block text-sm font-medium text-gray-300"
+                >
                   Email Address
                 </label>
 
@@ -113,6 +121,7 @@ function ForgotPassword() {
                   <Mail size={19} className="text-[#29C7BD]" />
 
                   <input
+                    id="forgot-email"
                     type="email"
                     value={email}
                     onChange={(e) => {
@@ -139,8 +148,25 @@ function ForgotPassword() {
 
           {step === 2 && (
             <form onSubmit={handleResetPassword} className="mt-8 space-y-5">
+              <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#101719] px-4 py-3 text-xs text-gray-300">
+                <span className="truncate">{email.trim().toLowerCase()}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep(1);
+                    setError("");
+                  }}
+                  className="shrink-0 font-semibold text-[#29C7BD] hover:text-white"
+                >
+                  Change Email
+                </button>
+              </div>
+
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-300">
+                <label
+                  htmlFor="forgot-new-password"
+                  className="mb-2 block text-sm font-medium text-gray-300"
+                >
                   New Password
                 </label>
 
@@ -148,6 +174,7 @@ function ForgotPassword() {
                   <Lock size={19} className="text-[#29C7BD]" />
 
                   <input
+                    id="forgot-new-password"
                     type={showPassword ? "text" : "password"}
                     value={newPassword}
                     onChange={(e) => {
@@ -163,6 +190,7 @@ function ForgotPassword() {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
                     className="text-gray-400 hover:text-[#29C7BD]"
                   >
                     {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
@@ -171,7 +199,10 @@ function ForgotPassword() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-300">
+                <label
+                  htmlFor="forgot-confirm-password"
+                  className="mb-2 block text-sm font-medium text-gray-300"
+                >
                   Confirm Password
                 </label>
 
@@ -179,6 +210,7 @@ function ForgotPassword() {
                   <Lock size={19} className="text-[#29C7BD]" />
 
                   <input
+                    id="forgot-confirm-password"
                     type={showConfirmPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => {
@@ -195,6 +227,9 @@ function ForgotPassword() {
                     type="button"
                     onClick={() =>
                       setShowConfirmPassword(!showConfirmPassword)
+                    }
+                    aria-label={
+                      showConfirmPassword ? "Hide confirm password" : "Show confirm password"
                     }
                     className="text-gray-400 hover:text-[#29C7BD]"
                   >

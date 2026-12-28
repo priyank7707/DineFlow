@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Plus,
   Search,
@@ -8,21 +8,47 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-
-const initialCategories = [
-  { id: 1, name: "Starter" },
-  { id: 2, name: "Main Course" },
-  { id: 3, name: "Fast Food" },
-  { id: 4, name: "Desserts" },
-  { id: 5, name: "Beverages" },
-];
+import {
+  DEFAULT_CATEGORIES,
+  STORAGE_KEYS,
+  generateId,
+  readSeededStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function Categories() {
-  const [categories, setCategories] = useState(initialCategories);
+  const [categories, setCategories] = useState(() =>
+    readSeededStorage(STORAGE_KEYS.CATEGORIES, DEFAULT_CATEGORIES)
+  );
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [categoryName, setCategoryName] = useState("");
   const [editingId, setEditingId] = useState(null);
+
+  useEffect(() => {
+    const loadCategories = () => {
+      setCategories(
+        readSeededStorage(STORAGE_KEYS.CATEGORIES, DEFAULT_CATEGORIES)
+      );
+    };
+
+    window.addEventListener("storage", loadCategories);
+    window.addEventListener("categoriesUpdated", loadCategories);
+
+    return () => {
+      window.removeEventListener("storage", loadCategories);
+      window.removeEventListener("categoriesUpdated", loadCategories);
+    };
+  }, []);
+
+  const saveCategories = (updatedCategories) => {
+    writeStorage(
+      STORAGE_KEYS.CATEGORIES,
+      updatedCategories,
+      "categoriesUpdated"
+    );
+    setCategories(updatedCategories);
+  };
 
   const filteredCategories = categories.filter((category) =>
     category.name.toLowerCase().includes(search.toLowerCase())
@@ -47,17 +73,17 @@ function Categories() {
     }
 
     if (editingId !== null) {
-      setCategories((prev) =>
-        prev.map((category) =>
+      saveCategories(
+        categories.map((category) =>
           category.id === editingId
             ? { ...category, name: trimmedName }
             : category
         )
       );
     } else {
-      setCategories((prev) => [
-        ...prev,
-        { id: Date.now(), name: trimmedName },
+      saveCategories([
+        ...categories,
+        { id: generateId(), name: trimmedName },
       ]);
     }
 
@@ -72,9 +98,7 @@ function Categories() {
 
   const handleDelete = (id) => {
     if (window.confirm("Are you sure you want to delete this category?")) {
-      setCategories((prev) =>
-        prev.filter((category) => category.id !== id)
-      );
+      saveCategories(categories.filter((category) => category.id !== id));
     }
   };
 

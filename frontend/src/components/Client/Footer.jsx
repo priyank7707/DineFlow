@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import {
   ConciergeBell,
   MapPin,
@@ -6,8 +7,36 @@ import {
   Clock,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import {
+  DEFAULT_SETTINGS,
+  STORAGE_KEYS,
+  readSeededStorage,
+} from "../../utils/restaurantData";
 
 function Footer() {
+  const [settings, setSettings] = useState(() =>
+    readSeededStorage(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS)
+  );
+
+  useEffect(() => {
+    const loadSettings = () => {
+      setSettings(readSeededStorage(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS));
+    };
+
+    window.addEventListener("storage", loadSettings);
+    window.addEventListener("settingsUpdated", loadSettings);
+
+    return () => {
+      window.removeEventListener("storage", loadSettings);
+      window.removeEventListener("settingsUpdated", loadSettings);
+    };
+  }, []);
+
+  const hoursParts = String(settings.openingHours || DEFAULT_SETTINGS.openingHours)
+    .split("|")
+    .map((part) => part.trim())
+    .filter(Boolean);
+
   return (
     <footer className="border-t border-white/5 bg-[#1B2528] px-4 pt-9 sm:px-6 sm:pt-12 lg:px-16 lg:pt-14">
       <div className="mx-auto max-w-7xl">
@@ -63,17 +92,17 @@ function Footer() {
             <div className="flex flex-col gap-4 text-sm text-gray-400">
               <p className="flex items-start gap-2 break-words">
                 <MapPin size={17} className="mt-0.5 shrink-0 text-[#29C7BD]" />
-                <span>Restaurant Address</span>
+                <span>{settings.address}</span>
               </p>
 
               <p className="flex items-start gap-2 break-words">
                 <Phone size={17} className="mt-0.5 shrink-0 text-[#29C7BD]" />
-                <span>Contact Number</span>
+                <span>{settings.phone}</span>
               </p>
 
               <p className="flex items-start gap-2 break-all">
                 <Mail size={17} className="mt-0.5 shrink-0 text-[#29C7BD]" />
-                <span>Email Address</span>
+                <span>{settings.email}</span>
               </p>
             </div>
           </div>
@@ -87,8 +116,8 @@ function Footer() {
               <Clock size={18} className="mt-0.5 shrink-0 text-[#29C7BD]" />
 
               <div>
-                <p>Monday - Sunday</p>
-                <p className="mt-2">10:00 AM - 10:00 PM</p>
+                <p>{hoursParts[0] || "Monday - Sunday"}</p>
+                {hoursParts[1] && <p className="mt-2">{hoursParts[1]}</p>}
               </div>
             </div>
           </div>

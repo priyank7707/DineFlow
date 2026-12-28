@@ -1,44 +1,86 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Star,
   MessageSquare,
   Trash2,
   CalendarDays,
   MessageCircle,
+  ArrowRight,
 } from "lucide-react";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  formatDisplayDate,
+  generateId,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
+
+function filterCustomerReviews(reviews, customer) {
+  const email = customer.email?.trim().toLowerCase();
+  if (!email) return [];
+
+  return reviews.filter(
+    (item) =>
+      (customer.id && item.customerId === customer.id) ||
+      item.email?.trim().toLowerCase() === email
+  );
+}
 
 function Review() {
-  const customer = JSON.parse(localStorage.getItem("customerAuth") || "{}");
+  const [customer, setCustomer] = useState(() =>
+    readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {})
+  );
 
   const [rating, setRating] = useState(0);
   const [review, setReview] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const [myReviews, setMyReviews] = useState(() => {
-    const reviews = JSON.parse(localStorage.getItem("reviews") || "[]");
+  const [myReviews, setMyReviews] = useState(() =>
+    filterCustomerReviews(
+      readStorage(STORAGE_KEYS.REVIEWS, []),
+      readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {})
+    )
+  );
 
-    return reviews.filter(
-      (item) =>
-        (customer.id && item.customerId === customer.id) ||
-        (customer.email && item.email === customer.email)
-    );
-  });
+  useEffect(() => {
+    const loadReviews = () => {
+      const currentCustomer = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {});
+      setCustomer(currentCustomer);
+      setMyReviews(
+        filterCustomerReviews(
+          readStorage(STORAGE_KEYS.REVIEWS, []),
+          currentCustomer
+        )
+      );
+    };
+
+    window.addEventListener("storage", loadReviews);
+    window.addEventListener("reviewsUpdated", loadReviews);
+    window.addEventListener("customerAuthUpdated", loadReviews);
+
+    return () => {
+      window.removeEventListener("storage", loadReviews);
+      window.removeEventListener("reviewsUpdated", loadReviews);
+      window.removeEventListener("customerAuthUpdated", loadReviews);
+    };
+  }, []);
 
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (rating === 0 || !review.trim()) return;
+    if (!customer.email || rating === 0 || !review.trim()) return;
 
-    const reviews = JSON.parse(localStorage.getItem("reviews") || "[]");
+    const reviews = readStorage(STORAGE_KEYS.REVIEWS, []);
 
     const newReview = {
-      id: Date.now(),
+      id: generateId(),
       customerId: customer.id || null,
       name: customer.name || "Customer",
-      email: customer.email || "",
+      email: customer.email.trim().toLowerCase(),
       rating,
       review: review.trim(),
       date: new Date().toISOString(),
@@ -46,7 +88,7 @@ function Review() {
 
     const updatedReviews = [...reviews, newReview];
 
-    localStorage.setItem("reviews", JSON.stringify(updatedReviews));
+    writeStorage(STORAGE_KEYS.REVIEWS, updatedReviews, "reviewsUpdated");
     setMyReviews((prev) => [...prev, newReview]);
 
     setRating(0);
@@ -61,11 +103,15 @@ function Review() {
 
     if (!confirmDelete) return;
 
-    const reviews = JSON.parse(localStorage.getItem("reviews") || "[]");
-    const updatedReviews = reviews.filter((item) => item.id !== id);
+    const reviews = readStorage(STORAGE_KEYS.REVIEWS, []);
+    const updatedReviews = reviews.filter(
+      (item) => String(item.id) !== String(id)
+    );
 
-    localStorage.setItem("reviews", JSON.stringify(updatedReviews));
-    setMyReviews((prev) => prev.filter((item) => item.id !== id));
+    writeStorage(STORAGE_KEYS.REVIEWS, updatedReviews, "reviewsUpdated");
+    setMyReviews((prev) =>
+      prev.filter((item) => String(item.id) !== String(id))
+    );
   };
 
   return (
@@ -82,6 +128,30 @@ function Review() {
           </p>
         </div>
 
+        {!customer.email ? (
+          <div className="rounded-2xl border border-white/10 bg-[#1B2528] px-6 py-16 text-center">
+            <MessageSquare
+              size={48}
+              className="mx-auto mb-4 text-[#29C7BD]"
+            />
+
+            <h2 className="text-xl font-semibold">
+              Please Login First
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-md text-sm text-gray-400">
+              Login to your account to submit and manage your restaurant reviews.
+            </p>
+
+            <Link
+              to="/login"
+              className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#0B8787] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#29C7BD] hover:text-[#101719]"
+            >
+              Login Now
+              <ArrowRight size={17} />
+            </Link>
+          </div>
+        ) : (
         <div className="grid gap-8 lg:grid-cols-[1fr_1fr]">
           <section>
             <div className="mb-5">
@@ -136,11 +206,15 @@ function Review() {
               </div>
 
               <div>
-                <label className="mb-2 block text-sm font-medium text-gray-300">
+                <label
+                  htmlFor="review-text"
+                  className="mb-2 block text-sm font-medium text-gray-300"
+                >
                   Your Review
                 </label>
 
                 <textarea
+                  id="review-text"
                   value={review}
                   onChange={(e) => {
                     setReview(e.target.value);
@@ -231,11 +305,7 @@ function Review() {
 
                       <div className="mt-4 flex items-center gap-2 border-t border-white/10 pt-3 text-xs text-gray-500">
                         <CalendarDays size={14} />
-                        {new Date(item.date).toLocaleDateString("en-IN", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        {formatDisplayDate(item.date)}
                       </div>
                     </div>
                   ))
@@ -258,6 +328,7 @@ function Review() {
             </div>
           </section>
         </div>
+        )}
       </main>
 
       <Footer />

@@ -18,6 +18,7 @@ function AdminLogin({ onLogin }) {
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [authError, setAuthError] = useState("");
+  const [forgotMessage, setForgotMessage] = useState("");
 
   const handleLogin = (e) => {
     e.preventDefault();
@@ -50,7 +51,7 @@ function AdminLogin({ onLogin }) {
     <div className="flex min-h-screen w-full items-center justify-center bg-[#101719] p-0 sm:p-6 lg:p-8">
       <div className="grid min-h-screen w-full overflow-hidden bg-[#1B2528] sm:min-h-[620px] sm:max-w-5xl sm:rounded-3xl sm:border sm:border-gray-700/80 sm:shadow-2xl lg:min-h-[680px] lg:grid-cols-2 xl:max-w-6xl">
 
-        <div className="relative flex min-h-[350px] flex-col items-center justify-center overflow-hidden bg-[#101719] px-6 py-12 sm:min-h-[620px]">
+        <div className="relative flex min-h-[260px] flex-col items-center justify-center overflow-hidden bg-[#101719] px-6 py-10 lg:min-h-[620px] lg:py-12">
           <div className="absolute -left-32 -top-32 h-80 w-80 rounded-full border border-[#29C7BD]/10" />
           <div className="absolute -right-32 -bottom-32 h-96 w-96 rounded-full border border-[#29C7BD]/10" />
 
@@ -268,11 +269,22 @@ function AdminLogin({ onLogin }) {
 
                 <button
                   type="button"
+                  onClick={() =>
+                    setForgotMessage(
+                      "Please contact your system administrator to reset admin access."
+                    )
+                  }
                   className="font-medium text-[#29C7BD] transition-colors hover:text-white"
                 >
                   Forgot Password?
                 </button>
               </div>
+
+              {forgotMessage && (
+                <div className="rounded-xl border border-[#29C7BD]/25 bg-[#0B8787]/10 px-4 py-3 text-xs text-[#29C7BD]">
+                  {forgotMessage}
+                </div>
+              )}
 
               <button
                 type="submit"

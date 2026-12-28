@@ -9,145 +9,75 @@ import {
   ImagePlus,
   X,
 } from "lucide-react";
+import {
+  DEFAULT_CATEGORIES,
+  DEFAULT_MENU_ITEMS,
+  STORAGE_KEYS,
+  generateId,
+  readSeededStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
-const categories = [
-  "All",
-  "Starter",
-  "Main Course",
-  "Fast Food",
-  "Desserts",
-  "Beverages",
-];
-
-const initialMenu = [
-  {
-    id: 1,
-    name: "Soup",
-    category: "Starter",
-    price: 220,
-    status: "Available",
-    image: "",
-  },
-  {
-    id: 2,
-    name: "Margherita Pizza",
-    category: "Fast Food",
-    price: 299,
-    status: "Available",
-    image: "",
-  },
-  {
-    id: 3,
-    name: "Cold Coffee",
-    category: "Beverages",
-    price: 120,
-    status: "Unavailable",
-    image: "",
-  },
-];
-
-function normalizeCategory(item) {
-  const name = item.name?.trim().toLowerCase();
-
-  if (name === "margherita pizza" || name === "burger" ||
-      name === "sandwich" || name === "pasta") {
-    return "Fast Food";
-  }
-
-  if (
-    name === "gujarati thali" ||
-    name === "punjabi thali" ||
-    name === "dal rice" ||
-    name === "paneer butter masala" ||
-    name === "veg biryani"
-  ) {
-    return "Main Course";
-  }
-
-  if (
-    name === "ice cream" ||
-    name === "cake" ||
-    name === "brownie" ||
-    name === "gulab jamun"
-  ) {
-    return "Desserts";
-  }
-
-  if (
-    name === "cold coffee" ||
-    name === "tea" ||
-    name === "fresh juice" ||
-    name === "milkshake"
-  ) {
-    return "Beverages";
-  }
-
-  if (
-    name === "soup" ||
-    name === "manchurian" ||
-    name === "paneer tikka" ||
-    name === "french fries"
-  ) {
-    return "Starter";
-  }
-
-  return categories.includes(item.category)
-    ? item.category
-    : "Starter";
+function getCategoryNames() {
+  const stored = readSeededStorage(
+    STORAGE_KEYS.CATEGORIES,
+    DEFAULT_CATEGORIES
+  );
+  const names = stored.map((cat) => cat.name).filter(Boolean);
+  return names.length > 0
+    ? names
+    : DEFAULT_CATEGORIES.map((cat) => cat.name);
 }
 
 function Menu() {
-  const [menuItems, setMenuItems] = useState(() => {
-    try {
-      const savedItems = localStorage.getItem("menuItems");
-
-      const items = savedItems
-        ? JSON.parse(savedItems)
-        : initialMenu;
-
-      return items.map((item) => ({
-        ...item,
-        category: normalizeCategory(item),
-      }));
-    } catch {
-      return initialMenu;
-    }
-  });
+  const [menuItems, setMenuItems] = useState(() =>
+    readSeededStorage(STORAGE_KEYS.MENU, DEFAULT_MENU_ITEMS)
+  );
+  const [categoryNames, setCategoryNames] = useState(getCategoryNames);
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [showForm, setShowForm] = useState(false);
   const [editId, setEditId] = useState(null);
+  const [formError, setFormError] = useState("");
 
   const [formData, setFormData] = useState({
     name: "",
-    category: "Starter",
+    category: getCategoryNames()[0] || "Starter",
     price: "",
     status: "Available",
     image: "",
   });
 
   useEffect(() => {
-    try {
-      localStorage.setItem("menuItems", JSON.stringify(menuItems));
-      window.dispatchEvent(new Event("menuUpdated"));
-    } catch {
-      alert("Unable to save menu items. Please check storage space.");
-    }
+    const syncData = () => {
+      setMenuItems(readSeededStorage(STORAGE_KEYS.MENU, DEFAULT_MENU_ITEMS));
+      setCategoryNames(getCategoryNames());
+    };
+
+    window.addEventListener("storage", syncData);
+    window.addEventListener("menuUpdated", syncData);
+    window.addEventListener("categoriesUpdated", syncData);
+
+    return () => {
+      window.removeEventListener("storage", syncData);
+      window.removeEventListener("menuUpdated", syncData);
+      window.removeEventListener("categoriesUpdated", syncData);
+    };
   }, []);
 
+  const categories = ["All", ...categoryNames];
+
   const saveMenuItems = (updatedItems) => {
-    try {
-      localStorage.setItem("menuItems", JSON.stringify(updatedItems));
+    if (writeStorage(STORAGE_KEYS.MENU, updatedItems, "menuUpdated")) {
       setMenuItems(updatedItems);
-      window.dispatchEvent(new Event("menuUpdated"));
       return true;
-    } catch {
-      alert(
-        "Storage limit exceeded. Please use smaller food images and try again."
-      );
-      return false;
     }
+
+    alert(
+      "Storage limit exceeded. Please use smaller food images and try again."
+    );
+    return false;
   };
 
   const filteredItems = menuItems.filter((item) => {
@@ -163,9 +93,10 @@ function Menu() {
 
   const openAddForm = () => {
     setEditId(null);
+    setFormError("");
     setFormData({
       name: "",
-      category: "Starter",
+      category: categoryNames[0] || "Starter",
       price: "",
       status: "Available",
       image: "",
@@ -175,6 +106,7 @@ function Menu() {
 
   const openEditForm = (item) => {
     setEditId(item.id);
+    setFormError("");
     setFormData({
       name: item.name,
       category: item.category,
@@ -252,7 +184,16 @@ function Menu() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!formData.name.trim() || Number(formData.price) <= 0) {
+    const trimmedName = formData.name.trim();
+    const numericPrice = Number(formData.price);
+
+    if (!trimmedName) {
+      setFormError("Please enter a valid item name.");
+      return;
+    }
+
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      setFormError("Please enter a valid price greater than 0.");
       return;
     }
 
@@ -264,7 +205,8 @@ function Menu() {
           ? {
               ...item,
               ...formData,
-              price: Number(formData.price),
+              name: trimmedName,
+              price: numericPrice,
             }
           : item
       );
@@ -272,14 +214,16 @@ function Menu() {
       updatedItems = [
         ...menuItems,
         {
-          id: Date.now(),
+          id: generateId(),
           ...formData,
-          price: Number(formData.price),
+          name: trimmedName,
+          price: numericPrice,
         },
       ];
     }
 
     if (saveMenuItems(updatedItems)) {
+      setFormError("");
       setShowForm(false);
     }
   };
@@ -342,7 +286,7 @@ function Menu() {
           },
           {
             label: "Categories",
-            value: 5,
+            value: categoryNames.length,
             icon: Utensils,
           },
         ].map((stat) => (
@@ -510,29 +454,29 @@ function Menu() {
                 Food Image
               </label>
 
-              <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-gray-600 bg-[#101719] transition hover:border-[#29C7BD]">
-                {formData.image ? (
-                  <div className="relative w-full">
-                    <img
-                      src={formData.image}
-                      alt="Food preview"
-                      className="h-40 w-full object-cover"
-                    />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setFormData((prev) => ({
-                          ...prev,
-                          image: "",
-                        }));
-                      }}
-                      className="absolute right-2 top-2 rounded-full bg-black/70 p-2 text-white hover:bg-red-500"
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                ) : (
+              {formData.image ? (
+                <div className="relative overflow-hidden rounded-xl border border-dashed border-gray-600 bg-[#101719]">
+                  <img
+                    src={formData.image}
+                    alt="Food preview"
+                    className="h-40 w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove image"
+                    onClick={() =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        image: "",
+                      }))
+                    }
+                    className="absolute right-2 top-2 rounded-full bg-black/70 p-2 text-white hover:bg-red-500"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-gray-600 bg-[#101719] transition hover:border-[#29C7BD]">
                   <div className="flex flex-col items-center gap-2 p-5 text-center">
                     <ImagePlus size={30} className="text-[#29C7BD]" />
                     <span className="text-sm font-medium text-white">
@@ -542,15 +486,15 @@ function Menu() {
                       PNG, JPG or WEBP (Max 5MB)
                     </span>
                   </div>
-                )}
 
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  className="hidden"
-                />
-              </label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="hidden"
+                  />
+                </label>
+              )}
             </div>
 
             <input
@@ -602,6 +546,10 @@ function Menu() {
               <option>Available</option>
               <option>Unavailable</option>
             </select>
+
+            {formError && (
+              <p className="text-xs text-red-400">{formError}</p>
+            )}
 
             <div className="flex justify-end gap-3 pt-2">
               <button

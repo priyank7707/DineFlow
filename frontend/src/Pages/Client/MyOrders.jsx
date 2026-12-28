@@ -11,21 +11,26 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  formatDisplayDate,
+  formatOrderId,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function MyOrders() {
   const navigate = useNavigate();
 
   const [customer, setCustomer] = useState(() =>
-    JSON.parse(localStorage.getItem("customerAuth") || "{}")
+    readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {})
   );
 
   const [orders, setOrders] = useState([]);
 
   useEffect(() => {
     const loadOrders = () => {
-      const loggedInCustomer = JSON.parse(
-        localStorage.getItem("customerAuth") || "{}"
-      );
+      const loggedInCustomer = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {});
 
       setCustomer(loggedInCustomer);
 
@@ -34,9 +39,7 @@ function MyOrders() {
         return;
       }
 
-      const allOrders = JSON.parse(
-        localStorage.getItem("orders") || "[]"
-      );
+      const allOrders = readStorage(STORAGE_KEYS.ORDERS, []);
 
       const customerOrders = allOrders.filter(
         (order) =>
@@ -52,11 +55,13 @@ function MyOrders() {
     window.addEventListener("focus", loadOrders);
     window.addEventListener("storage", loadOrders);
     window.addEventListener("ordersUpdated", loadOrders);
+    window.addEventListener("customerAuthUpdated", loadOrders);
 
     return () => {
       window.removeEventListener("focus", loadOrders);
       window.removeEventListener("storage", loadOrders);
       window.removeEventListener("ordersUpdated", loadOrders);
+      window.removeEventListener("customerAuthUpdated", loadOrders);
     };
   }, []);
 
@@ -100,18 +105,14 @@ function MyOrders() {
 
     if (!confirmCancel) return;
 
-    const loggedInCustomer = JSON.parse(
-      localStorage.getItem("customerAuth") || "{}"
-    );
+    const loggedInCustomer = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, {});
 
     if (!loggedInCustomer.email) {
       navigate("/login");
       return;
     }
 
-    const allOrders = JSON.parse(
-      localStorage.getItem("orders") || "[]"
-    );
+    const allOrders = readStorage(STORAGE_KEYS.ORDERS, []);
 
     const updatedOrders = allOrders.map((order) => {
       const sameCustomer =
@@ -132,7 +133,7 @@ function MyOrders() {
       return order;
     });
 
-    localStorage.setItem("orders", JSON.stringify(updatedOrders));
+    writeStorage(STORAGE_KEYS.ORDERS, updatedOrders);
 
     const updatedCustomerOrders = updatedOrders.filter(
       (order) =>
@@ -142,9 +143,7 @@ function MyOrders() {
 
     setOrders(updatedCustomerOrders);
 
-    const latestOrder = JSON.parse(
-      localStorage.getItem("latestOrder") || "null"
-    );
+    const latestOrder = readStorage(STORAGE_KEYS.LATEST_ORDER, null);
 
     if (
       latestOrder &&
@@ -152,13 +151,10 @@ function MyOrders() {
       latestOrder.customer?.email?.trim().toLowerCase() ===
         loggedInCustomer.email.trim().toLowerCase()
     ) {
-      localStorage.setItem(
-        "latestOrder",
-        JSON.stringify({
-          ...latestOrder,
-          status: "Cancelled",
-        })
-      );
+      writeStorage(STORAGE_KEYS.LATEST_ORDER, {
+        ...latestOrder,
+        status: "Cancelled",
+      });
     }
 
     window.dispatchEvent(new Event("ordersUpdated"));
@@ -255,7 +251,7 @@ function MyOrders() {
                       </p>
 
                       <h2 className="mt-1 font-semibold text-[#29C7BD]">
-                        {order.id}
+                        {formatOrderId(order.id)}
                       </h2>
                     </div>
 
@@ -280,16 +276,7 @@ function MyOrders() {
                         </p>
 
                         <p className="mt-1 text-sm">
-                          {order.orderDate
-                            ? new Date(order.orderDate).toLocaleDateString(
-                                "en-IN",
-                                {
-                                  day: "2-digit",
-                                  month: "short",
-                                  year: "numeric",
-                                }
-                              )
-                            : "N/A"}
+                          {formatDisplayDate(order.orderDate)}
                         </p>
                       </div>
                     </div>
@@ -344,7 +331,7 @@ function MyOrders() {
 
                         return (
                           <div
-                            key={index}
+                            key={item.id || `${item.name}-${index}`}
                             className="flex justify-between gap-3 text-sm"
                           >
                             <p className="text-gray-300">

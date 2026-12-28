@@ -4,6 +4,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { Mail, Lock, Eye, EyeOff, UserRound } from "lucide-react";
 import Navbar from "../../components/Client/Navbar";
 import Footer from "../../components/Client/Footer";
+import {
+  STORAGE_KEYS,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function Login() {
   const navigate = useNavigate();
@@ -16,9 +21,7 @@ function Login() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const customers = JSON.parse(
-      localStorage.getItem("customers") || "[]"
-    );
+    const customers = readStorage(STORAGE_KEYS.CUSTOMERS, []);
 
     const normalizedEmail = email.trim().toLowerCase();
 
@@ -41,9 +44,10 @@ function Login() {
       address: customer.address || "",
     };
 
-    localStorage.setItem(
-      "customerAuth",
-      JSON.stringify(customerAuth)
+    writeStorage(
+      STORAGE_KEYS.CUSTOMER_AUTH,
+      customerAuth,
+      "customerAuthUpdated"
     );
 
     navigate("/customer-dashboard");
@@ -71,14 +75,18 @@ function Login() {
 
           <form onSubmit={handleSubmit} className="mt-8 space-y-5">
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-300">
+              <label
+                htmlFor="login-email"
+                className="mb-2 block text-sm font-medium text-gray-300"
+              >
                 Email Address
               </label>
 
-              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#101719] px-4">
+              <div className="auth-input-group flex items-center gap-3 rounded-xl border border-white/10 bg-[#101719] px-4">
                 <Mail size={19} className="text-[#29C7BD]" />
 
                 <input
+                  id="login-email"
                   type="email"
                   value={email}
                   onChange={(e) => {
@@ -94,7 +102,10 @@ function Login() {
 
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <label className="text-sm font-medium text-gray-300">
+                <label
+                  htmlFor="login-password"
+                  className="text-sm font-medium text-gray-300"
+                >
                   Password
                 </label>
 
@@ -106,10 +117,11 @@ function Login() {
                 </Link>
               </div>
 
-              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-[#101719] px-4">
+              <div className="auth-input-group flex items-center gap-3 rounded-xl border border-white/10 bg-[#101719] px-4">
                 <Lock size={19} className="text-[#29C7BD]" />
 
                 <input
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => {
@@ -124,6 +136,7 @@ function Login() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
                   className="text-gray-400 hover:text-[#29C7BD]"
                 >
                   {showPassword ? (

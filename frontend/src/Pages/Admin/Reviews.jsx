@@ -7,27 +7,33 @@ import {
   CalendarDays,
   Trash2,
 } from "lucide-react";
+import {
+  STORAGE_KEYS,
+  formatDisplayDate,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function Reviews() {
-  const [reviews, setReviews] = useState([]);
+  const [reviews, setReviews] = useState(() =>
+    readStorage(STORAGE_KEYS.REVIEWS, [])
+  );
   const [search, setSearch] = useState("");
   const [ratingFilter, setRatingFilter] = useState("All");
 
   useEffect(() => {
     const loadReviews = () => {
-      const savedReviews = JSON.parse(
-        localStorage.getItem("reviews") || "[]"
-      );
-
-      setReviews(savedReviews);
+      setReviews(readStorage(STORAGE_KEYS.REVIEWS, []));
     };
 
-    loadReviews();
-
+    window.addEventListener("focus", loadReviews);
     window.addEventListener("storage", loadReviews);
+    window.addEventListener("reviewsUpdated", loadReviews);
 
     return () => {
+      window.removeEventListener("focus", loadReviews);
       window.removeEventListener("storage", loadReviews);
+      window.removeEventListener("reviewsUpdated", loadReviews);
     };
   }, []);
 
@@ -39,10 +45,10 @@ function Reviews() {
     if (!confirmDelete) return;
 
     const updatedReviews = reviews.filter(
-      (review) => review.id !== id
+      (review) => String(review.id) !== String(id)
     );
 
-    localStorage.setItem("reviews", JSON.stringify(updatedReviews));
+    writeStorage(STORAGE_KEYS.REVIEWS, updatedReviews, "reviewsUpdated");
     setReviews(updatedReviews);
   };
 
@@ -69,8 +75,15 @@ function Reviews() {
     : "0.0";
 
   return (
-    <div>
-      <div className="mb-6 grid grid-cols-1 gap-5 sm:grid-cols-2">
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-bold text-white">Customer Reviews</h2>
+        <p className="mt-1 text-sm text-gray-400">
+          View and manage feedback submitted by your customers.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <div className="rounded-2xl border border-white/5 bg-[#1B2528] p-5">
           <div className="flex items-center justify-between">
             <div>
@@ -103,7 +116,7 @@ function Reviews() {
         </div>
       </div>
 
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row">
+      <div className="flex flex-col gap-4 sm:flex-row">
         <div className="relative flex-1">
           <Search
             size={19}
@@ -195,9 +208,7 @@ function Reviews() {
                 <div className="flex items-center justify-between gap-4 sm:justify-end">
                   <div className="flex items-center gap-2 text-xs text-gray-400">
                     <CalendarDays size={15} />
-                    {review.date
-                      ? new Date(review.date).toLocaleDateString()
-                      : "N/A"}
+                    {formatDisplayDate(review.date)}
                   </div>
 
                   <button

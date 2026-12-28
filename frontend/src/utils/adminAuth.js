@@ -22,7 +22,7 @@ export function authenticateAdmin(rawEmail, password) {
   const email = rawEmail.trim().toLowerCase();
 
   if (!email) {
-    return { ok: false, field: "email", message: "Please fill your email " };
+    return { ok: false, field: "email", message: "Please fill your email" };
   }
 
   if (!EMAIL_PATTERN.test(email)) {

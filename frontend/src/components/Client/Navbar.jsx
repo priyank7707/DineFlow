@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ShoppingCart,
   UserRound,
@@ -14,6 +14,7 @@ import {
   Star,
 } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { STORAGE_KEYS, readStorage } from "../../utils/restaurantData";
 
 const navLinks = [
   { name: "Home", path: "/" },
@@ -52,9 +53,19 @@ const accountLinks = [
 function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
-  const [customer, setCustomer] = useState(null);
-  const [cartCount, setCartCount] = useState(0);
+  const [customer, setCustomer] = useState(() => {
+    const stored = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, null);
+    return stored?.email ? stored : null;
+  });
+  const [cartCount, setCartCount] = useState(() => {
+    const cart = readStorage(STORAGE_KEYS.CART, []);
+    return cart.reduce(
+      (total, item) => total + Number(item.quantity || item.qty || 1),
+      0
+    );
+  });
 
+  const accountRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -62,10 +73,7 @@ function Navbar() {
 
   useEffect(() => {
     const updateCustomer = () => {
-      const loggedInCustomer = JSON.parse(
-        localStorage.getItem("customerAuth") || "null"
-      );
-
+      const loggedInCustomer = readStorage(STORAGE_KEYS.CUSTOMER_AUTH, null);
       setCustomer(loggedInCustomer?.email ? loggedInCustomer : null);
     };
 
@@ -82,7 +90,7 @@ function Navbar() {
 
   useEffect(() => {
     const updateCartCount = () => {
-      const cart = JSON.parse(localStorage.getItem("cart") || "[]");
+      const cart = readStorage(STORAGE_KEYS.CART, []);
 
       const totalItems = cart.reduce(
         (total, item) =>
@@ -105,25 +113,56 @@ function Navbar() {
   }, []);
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
+    if (!isMenuOpen) return undefined;
 
-    document.body.style.overflow = isMenuOpen ? "hidden" : previousOverflow;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleResize = () => {
+      if (window.innerWidth >= 768) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
 
     return () => {
       document.body.style.overflow = previousOverflow;
+      window.removeEventListener("resize", handleResize);
     };
   }, [isMenuOpen]);
 
   useEffect(() => {
+    if (!isAccountOpen) return undefined;
+
+    const handleOutsideClick = (e) => {
+      if (accountRef.current && !accountRef.current.contains(e.target)) {
+        setIsAccountOpen(false);
+      }
+    };
+
+    const handleEscape = (e) => {
+      if (e.key === "Escape") setIsAccountOpen(false);
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isAccountOpen]);
+
+  const closeMenus = () => {
     setIsMenuOpen(false);
     setIsAccountOpen(false);
-  }, [location.pathname]);
+  };
 
   const handleLogout = () => {
-    localStorage.removeItem("customerAuth");
+    localStorage.removeItem(STORAGE_KEYS.CUSTOMER_AUTH);
     setCustomer(null);
-    setIsAccountOpen(false);
-    setIsMenuOpen(false);
+    closeMenus();
     window.dispatchEvent(new Event("customerAuthUpdated"));
     navigate("/");
   };
@@ -133,7 +172,7 @@ function Navbar() {
   return (
     <header className="sticky top-0 z-50 border-b border-white/5 bg-[#101719]/95 backdrop-blur-lg">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:h-20 sm:px-6 lg:px-8">
-        <Link to="/" className="flex items-center gap-3">
+        <Link to="/" onClick={closeMenus} className="flex items-center gap-3">
           <div className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-[#29C7BD] to-[#087575] shadow-lg shadow-[#0B8787]/20">
             <div className="absolute inset-[5px] rounded-full border border-white/40" />
             <div className="absolute inset-[9px] rounded-full border border-white/20" />
@@ -142,9 +181,9 @@ function Navbar() {
           </div>
 
           <div>
-            <h1 className="text-xl font-extrabold tracking-wide text-white sm:text-2xl">
+            <span className="block text-xl font-extrabold tracking-wide text-white sm:text-2xl">
               Dine<span className="text-[#29C7BD]">Flow</span>
-            </h1>
+            </span>
             <p className="text-[10px] font-medium tracking-[2px] text-gray-400 sm:text-xs">
               RESTAURANT & DINING
             </p>
@@ -190,7 +229,7 @@ function Navbar() {
           </Link>
 
           {isLoggedIn ? (
-            <div className="relative">
+            <div ref={accountRef} className="relative">
               <button
                 type="button"
                 onClick={() => setIsAccountOpen(!isAccountOpen)}
@@ -241,6 +280,7 @@ function Navbar() {
                         <Link
                           key={link.path}
                           to={link.path}
+                          onClick={closeMenus}
                           className={`flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition ${
                             isActive(link.path)
                               ? "bg-[#0B8787]/15 text-[#29C7BD]"
@@ -296,6 +336,7 @@ function Navbar() {
               <Link
                 key={link.name}
                 to={link.path}
+                onClick={closeMenus}
                 className={`rounded-xl px-4 py-3 text-sm font-medium transition ${
                   isActive(link.path)
                     ? "bg-[#0B8787]/15 text-[#29C7BD]"
@@ -308,6 +349,7 @@ function Navbar() {
 
             <Link
               to="/cart"
+              onClick={closeMenus}
               className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition ${
                 isActive("/cart")
                   ? "bg-[#0B8787]/15 text-[#29C7BD]"
@@ -356,6 +398,7 @@ function Navbar() {
                     <Link
                       key={link.path}
                       to={link.path}
+                      onClick={closeMenus}
                       className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
                         isActive(link.path)
                           ? "bg-[#0B8787]/15 text-[#29C7BD]"
@@ -380,6 +423,7 @@ function Navbar() {
             ) : (
               <Link
                 to="/login"
+                onClick={closeMenus}
                 className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-[#0B8787] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#29C7BD] hover:text-[#101719]"
               >
                 <UserRound size={18} />
