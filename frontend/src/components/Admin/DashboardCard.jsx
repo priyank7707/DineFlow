@@ -1,4 +1,3 @@
-
 function DashboardCard({ title, value, icon: Icon, change, description }) {
   return (
     <div className="rounded-2xl border border-white/5 bg-[#1B2528] p-5 transition duration-300 hover:-translate-y-1 hover:border-[#0B8787]/50">
@@ -14,10 +13,17 @@ function DashboardCard({ title, value, icon: Icon, change, description }) {
         {value}
       </h2>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-semibold text-[#29C7BD]">{change}</span>
-        <span className="text-gray-500">{description}</span>
-      </div>
+      {(change || description) && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          {change && (
+            <span className="font-semibold text-[#29C7BD]">{change}</span>
+          )}
+
+          {description && (
+            <span className="text-gray-500">{description}</span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
