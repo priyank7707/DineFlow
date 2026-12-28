@@ -99,25 +99,20 @@ function App() {
         />
 
         <Route
-          path="/admin/login"
+          path="/admin"
           element={
             authUser ? (
-              <Navigate to="/admin/dashboard" replace />
+              <Dashboard user={authUser} onLogout={handleLogout} />
             ) : (
               <AdminLogin onLogin={handleLogin} />
             )
           }
         />
 
+        <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
         <Route
           path="/admin/dashboard"
-          element={
-            authUser ? (
-              <Dashboard user={authUser} onLogout={handleLogout} />
-            ) : (
-              <Navigate to="/admin/login" replace />
-            )
-          }
+          element={<Navigate to="/admin" replace />}
         />
 
         <Route path="*" element={<Navigate to="/" replace />} />
