@@ -129,7 +129,7 @@ function ForgotPassword() {
                       setError("");
                     }}
                     placeholder="Enter your registered email"
-                    className="w-full bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
+                    className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
                     required
                   />
                 </div>
@@ -182,7 +182,7 @@ function ForgotPassword() {
                       setError("");
                     }}
                     placeholder="Enter new password"
-                    className="w-full bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
+                    className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
                     required
                     minLength={6}
                   />

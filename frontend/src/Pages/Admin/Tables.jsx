@@ -304,8 +304,8 @@ function Tables() {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/70 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#1B2528] p-6">
+        <div className="fixed inset-0 z-60 overflow-y-auto bg-black/70 p-4">
+          <div className="mx-auto my-4 w-full max-w-md rounded-2xl border border-white/10 bg-[#1B2528] p-6 sm:my-8">
             <div className="mb-6 flex items-center justify-between">
               <h3 className="text-lg font-semibold text-white">
                 {editingId !== null ? "Edit Table" : "Add New Table"}

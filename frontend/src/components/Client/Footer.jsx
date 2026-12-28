@@ -62,7 +62,7 @@ function Footer() {
 
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-2 sm:gap-10 lg:grid-cols-3">
 
-          <div>
+          <div className="min-w-0">
             <h3 className="mb-4 text-base font-bold text-white sm:text-lg">
               Quick Links
             </h3>
@@ -86,7 +86,7 @@ function Footer() {
             </div>
           </div>
 
-          <div>
+          <div className="min-w-0">
             <h3 className="mb-4 text-base font-bold text-white sm:text-lg">
               Contact Us
             </h3>
@@ -94,22 +94,22 @@ function Footer() {
             <div className="flex flex-col gap-4 text-sm text-gray-400">
               <p className="flex items-start gap-2 wrap-break-word">
                 <MapPin size={17} className="mt-0.5 shrink-0 text-[#29C7BD]" />
-                <span>{settings.address}</span>
+                <span className="min-w-0">{settings.address}</span>
               </p>
 
               <p className="flex items-start gap-2 wrap-break-word">
                 <Phone size={17} className="mt-0.5 shrink-0 text-[#29C7BD]" />
-                <span>{settings.phone}</span>
+                <span className="min-w-0">{settings.phone}</span>
               </p>
 
               <p className="flex items-start gap-2 break-all">
                 <Mail size={17} className="mt-0.5 shrink-0 text-[#29C7BD]" />
-                <span>{settings.email}</span>
+                <span className="min-w-0">{settings.email}</span>
               </p>
             </div>
           </div>
 
-          <div className="col-span-2 sm:col-span-2 lg:col-span-1">
+          <div className="col-span-2 min-w-0 sm:col-span-2 lg:col-span-1">
             <h3 className="mb-4 text-base font-bold text-white sm:text-lg">
               Opening Hours
             </h3>
@@ -117,7 +117,7 @@ function Footer() {
             <div className="flex items-start gap-3 text-sm text-gray-400">
               <Clock size={18} className="mt-0.5 shrink-0 text-[#29C7BD]" />
 
-              <div>
+              <div className="min-w-0">
                 <p>{hoursParts[0] || "Monday - Sunday"}</p>
                 {hoursParts[1] && <p className="mt-2">{hoursParts[1]}</p>}
               </div>

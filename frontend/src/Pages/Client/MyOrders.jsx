@@ -334,11 +334,11 @@ function MyOrders() {
                             key={item.id || `${item.name}-${index}`}
                             className="flex justify-between gap-3 text-sm"
                           >
-                            <p className="text-gray-300">
+                            <p className="min-w-0 flex-1 wrap-break-word text-gray-300">
                               {item.name} × {quantity}
                             </p>
 
-                            <p className="font-medium">
+                            <p className="shrink-0 font-medium">
                               ₹{Number(item.price) * quantity}
                             </p>
                           </div>

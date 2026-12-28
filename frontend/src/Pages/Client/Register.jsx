@@ -135,7 +135,7 @@ function Register() {
                   value={formData.name}
                   onChange={handleChange}
                   placeholder="Enter your full name"
-                  className="w-full bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
+                  className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
                   required
                 />
               </div>

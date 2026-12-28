@@ -94,7 +94,7 @@ function Login() {
                     setError("");
                   }}
                   placeholder="Enter your email"
-                  className="w-full bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
+                  className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
                   required
                 />
               </div>
@@ -129,7 +129,7 @@ function Login() {
                     setError("");
                   }}
                   placeholder="Enter your password"
-                  className="w-full bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
+                  className="min-w-0 flex-1 bg-transparent py-4 text-sm text-white outline-none placeholder:text-gray-500"
                   required
                 />
 

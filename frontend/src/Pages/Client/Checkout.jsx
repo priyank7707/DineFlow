@@ -354,15 +354,15 @@ function Checkout() {
                     key={item.id || index}
                     className="flex justify-between gap-3"
                   >
-                    <div>
-                      <p className="font-medium">{item.name}</p>
+                    <div className="min-w-0 flex-1">
+                      <p className="wrap-break-word font-medium">{item.name}</p>
 
                       <p className="text-sm text-gray-400">
                         Qty: {item.quantity || item.qty || 1}
                       </p>
                     </div>
 
-                    <p>
+                    <p className="shrink-0">
                       ₹
                       {Number(item.price) *
                         Number(item.quantity || item.qty || 1)}
