@@ -8,19 +8,24 @@ import {
   XCircle,
   Wallet,
 } from "lucide-react";
-import { STORAGE_KEYS, readStorage, writeStorage } from "../../utils/restaurantData";
+import {
+  STORAGE_KEYS,
+  formatOrderId,
+  readStorage,
+  writeStorage,
+} from "../../utils/restaurantData";
 
 function Payments() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
-  const [orders, setOrders] = useState([]);
+  const [orders, setOrders] = useState(() =>
+    readStorage(STORAGE_KEYS.ORDERS, [])
+  );
 
   useEffect(() => {
     const loadOrders = () => {
       setOrders(readStorage(STORAGE_KEYS.ORDERS, []));
     };
-
-    loadOrders();
 
     window.addEventListener("focus", loadOrders);
     window.addEventListener("storage", loadOrders);
@@ -38,24 +43,33 @@ function Payments() {
   };
 
   const updatePaymentStatus = (id, paymentStatus) => {
+    if (paymentStatus === "Failed") {
+      const confirmed = window.confirm("Mark this payment as Failed?");
+      if (!confirmed) return;
+    }
+
     const updatedOrders = orders.map((order) =>
-      order.id === id
+      String(order.id) === String(id)
         ? { ...order, paymentStatus }
         : order
     );
 
-    if (writeStorage(STORAGE_KEYS.ORDERS, updatedOrders, "ordersUpdated")) {
+    if (writeStorage(STORAGE_KEYS.ORDERS, updatedOrders)) {
       setOrders(updatedOrders);
+
+      const latestOrder = readStorage(STORAGE_KEYS.LATEST_ORDER, null);
+      if (latestOrder && String(latestOrder.id) === String(id)) {
+        writeStorage(STORAGE_KEYS.LATEST_ORDER, {
+          ...latestOrder,
+          paymentStatus,
+        });
+      }
+
+      window.dispatchEvent(new Event("ordersUpdated"));
     }
   };
 
-  const getOrderId = (id) => {
-    const value = String(id);
-
-    return value.startsWith("ORD")
-      ? value
-      : `ORD${value.slice(-6)}`;
-  };
+  const getOrderId = (id) => formatOrderId(id);
 
   const getCustomerName = (order) => {
     return order.customer?.name || order.customerName || "—";
@@ -118,6 +132,18 @@ function Payments() {
     Failed: "bg-red-500/10 text-red-400",
   };
 
+  const onlineOrders = orders.filter(
+    (order) =>
+      getPaymentMethod(order).toLowerCase() !== "cash on delivery" &&
+      getPaymentMethod(order) !== "—"
+  );
+  const codOrders = orders.filter(
+    (order) => getPaymentMethod(order).toLowerCase() === "cash on delivery"
+  );
+
+  const sumTotal = (list) =>
+    list.reduce((total, order) => total + Number(order.total || 0), 0);
+
   return (
     <div className="space-y-6">
       <div>
@@ -159,34 +185,46 @@ function Payments() {
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
         <div className="rounded-xl border border-[#293638] bg-[#1B2528] p-5">
-          <div className="flex items-center gap-3">
-            <CreditCard className="text-[#29C7BD]" size={24} />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <CreditCard className="text-[#29C7BD]" size={24} />
 
-            <div>
-              <h3 className="font-semibold text-white">
-                Online Payment
-              </h3>
+              <div>
+                <h3 className="font-semibold text-white">
+                  Online Payment
+                </h3>
 
-              <p className="text-sm text-gray-400">
-                Payments through online methods
-              </p>
+                <p className="text-sm text-gray-400">
+                  {onlineOrders.length} orders through UPI / online methods
+                </p>
+              </div>
             </div>
+
+            <span className="text-lg font-bold text-[#29C7BD]">
+              ₹{sumTotal(onlineOrders)}
+            </span>
           </div>
         </div>
 
         <div className="rounded-xl border border-[#293638] bg-[#1B2528] p-5">
-          <div className="flex items-center gap-3">
-            <Wallet className="text-[#29C7BD]" size={24} />
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <Wallet className="text-[#29C7BD]" size={24} />
 
-            <div>
-              <h3 className="font-semibold text-white">
-                Cash on Delivery
-              </h3>
+              <div>
+                <h3 className="font-semibold text-white">
+                  Cash on Delivery
+                </h3>
 
-              <p className="text-sm text-gray-400">
-                Payments made directly at the restaurant
-              </p>
+                <p className="text-sm text-gray-400">
+                  {codOrders.length} orders paid at delivery / restaurant
+                </p>
+              </div>
             </div>
+
+            <span className="text-lg font-bold text-[#29C7BD]">
+              ₹{sumTotal(codOrders)}
+            </span>
           </div>
         </div>
       </div>

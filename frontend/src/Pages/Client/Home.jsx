@@ -1,4 +1,3 @@
-
 import Navbar from "../../components/Client/Navbar";
 import Hero from "../../components/Client/Hero";
 import FoodCategories from "../../components/Client/FoodCategories";

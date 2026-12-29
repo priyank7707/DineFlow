@@ -11,6 +11,7 @@ import Menu from "./Pages/Client/Menu";
 import Cart from "./Pages/Client/Cart";
 import Login from "./Pages/Client/Login";
 import Register from "./Pages/Client/Register";
+import SplashScreen from "./components/SplashScreen";
 import ForgotPassword from "./Pages/Client/ForgotPassword";
 import Booking from "./Pages/Client/Booking";
 import Checkout from "./Pages/Client/Checkout";
@@ -78,6 +79,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <SplashScreen />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/menu" element={<Menu />} />
