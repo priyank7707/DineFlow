@@ -51,18 +51,18 @@ function AdminLogin({ onLogin }) {
     <div className="flex min-h-screen w-full items-center justify-center bg-[#101719] p-0 sm:p-6 lg:p-8">
       <div className="grid min-h-screen w-full overflow-hidden bg-[#1B2528] sm:min-h-[620px] sm:max-w-5xl sm:rounded-3xl sm:border sm:border-gray-700/80 sm:shadow-2xl lg:min-h-[680px] lg:grid-cols-2 xl:max-w-6xl">
 
-        <div className="relative flex min-h-[260px] flex-col items-center justify-center overflow-hidden bg-[#101719] px-6 py-10 lg:min-h-[620px] lg:py-12">
+        <div className="relative hidden min-h-[120px] items-center justify-center overflow-hidden bg-[#101719] px-4 py-5 lg:flex lg:min-h-[620px] lg:flex-col lg:px-6 lg:py-12">
           <div className="absolute -left-32 -top-32 h-80 w-80 rounded-full border border-[#29C7BD]/10" />
           <div className="absolute -right-32 -bottom-32 h-96 w-96 rounded-full border border-[#29C7BD]/10" />
 
-          <div className="relative z-10 flex flex-col items-center text-center">
-            <div className="relative flex h-48 w-48 items-center justify-center sm:h-56 sm:w-56">
+          <div className="relative z-10 flex w-full flex-row items-center justify-center gap-4 text-left lg:flex-col lg:text-center">
+            <div className="relative flex h-20 w-20 shrink-0 items-center justify-center lg:h-56 lg:w-56">
               <div className="absolute inset-0 rounded-full border border-[#29C7BD]/20" />
               <div className="absolute inset-4 rounded-full border border-[#29C7BD]/30" />
 
               <svg
                 viewBox="0 0 200 200"
-                className="h-36 w-36 sm:h-44 sm:w-44"
+                className="h-16 w-16 lg:h-44 lg:w-44"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
               >
@@ -117,40 +117,42 @@ function AdminLogin({ onLogin }) {
               <div className="absolute -bottom-1 left-10 h-2 w-2 rounded-full bg-[#0F766E]" />
             </div>
 
-            <h1 className="mt-7 text-4xl font-bold tracking-[0.15em] text-white sm:text-5xl">
-              Dine<span className="text-[#29C7BD]">Flow</span>
-            </h1>
+            <div className="flex flex-col items-start text-left lg:items-center lg:text-center">
+              <h1 className="text-2xl font-bold tracking-[0.12em] text-white sm:text-3xl lg:mt-7 lg:text-5xl lg:tracking-[0.15em]">
+                Dine<span className="text-[#29C7BD]">Flow</span>
+              </h1>
 
-            <div className="mt-5 h-1 w-16 rounded-full bg-[#29C7BD]" />
+              <div className="mt-2 h-1 w-10 rounded-full bg-[#29C7BD] lg:mt-5 lg:w-16" />
 
-            <h2 className="mt-6 text-xl font-semibold text-white sm:text-2xl">
-              Manage Smarter. Serve Better.
-            </h2>
+              <h2 className="mt-2 text-xs font-semibold text-white sm:text-sm lg:mt-6 lg:text-2xl">
+                Manage Smarter. Serve Better.
+              </h2>
 
-            <p className="mt-3 max-w-xs text-sm leading-6 text-gray-400">
-              Your restaurant operations, simplified.
-            </p>
+              <p className="mt-3 hidden max-w-xs text-sm leading-6 text-gray-400 lg:block">
+                Your restaurant operations, simplified.
+              </p>
+            </div>
           </div>
 
-          <div className="absolute bottom-7 flex items-center gap-2 text-xs tracking-wide text-gray-500">
+          <div className="absolute bottom-7 hidden items-center gap-2 text-xs tracking-wide text-gray-500 lg:flex">
             <ShieldCheck size={15} className="text-[#29C7BD]" />
             Restaurant Management System
           </div>
         </div>
 
-        <div className="flex items-center justify-center border-t border-gray-700/80 bg-[#1B2528] px-6 py-12 sm:border-t-0 sm:px-10 lg:px-12 xl:px-16">
+        <div className="flex items-center justify-center border-t border-gray-700/80 bg-[#1B2528] px-5 py-8 sm:border-t-0 sm:px-10 sm:py-10 lg:px-12 lg:py-12 xl:px-16">
           <div className="w-full max-w-md">
 
-            <div className="mb-8">
+            <div className="mb-6 sm:mb-8">
             <p className="mb-3 text-xs font-semibold uppercase tracking-[0.25em] text-[#29C7BD]">
               ADMIN PORTAL
             </p>
 
-            <h1 className="text-4xl font-extrabold tracking-tight text-white">
+            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
               Admin Login
             </h1>
 
-            <p className="mt-4 text-sm text-gray-400 sm:text-base">
+            <p className="mt-3 text-sm text-gray-400 sm:mt-4 sm:text-base">
               Welcome back! Access your admin panel.
             </p>
             </div>
